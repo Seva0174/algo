@@ -1,3 +1,9 @@
 .vscode
 __pycache__/
 results/
+.venv-manim/
+media/
+skills-lock.json
+.agents/
+.claude/
+animations/
