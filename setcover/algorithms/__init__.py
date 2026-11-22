@@ -12,7 +12,8 @@ from . import greedy  # enregistre "greedy"
 from . import simulated_annealing  # enregistre "sa"
 from . import greedy_random  # enregistre "greedy-random"
 # from . import branch_and_bound
-# from . import dynamic_programming
+from . import dynamicprogramming  # enregistre "dynamicprogramming"
+from . import dynamicprogramming_V1  # enregistre "dynamicprogramming_v1"
 
 __all__ = ["Algorithm", "RunContext", "TimeLimitExceeded", "register",
            "get_algorithm", "available", "REGISTRY"]
