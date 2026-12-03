@@ -8,7 +8,7 @@ Paramètres :
   * ``seed``    : graine. Mêmes paramètres + même graine => même instance,
     ce qui rend toutes les expériences reproductibles.
 
-Réparation (``repair=True``, par défaut) : après le tirage, chaque élément
+Réparation (systématique) : après le tirage, chaque élément
 couvert par aucun sous-ensemble est ajouté à un sous-ensemble tiré au hasard,
 et chaque sous-ensemble vide reçoit un élément au hasard. L'instance est donc
 toujours faisable. La densité réelle est légèrement supérieure à ``density``
@@ -23,7 +23,7 @@ from .instance import Instance
 from .io import write_orlib
 
 
-def generate(n, m, density, seed=0, repair=True, name=None):
+def generate(n, m, density, seed=0, name=None):
     if n <= 0 or m <= 0:
         raise ValueError("n et m doivent être > 0")
     if density <= 0.0 or density > 1.0:
@@ -43,21 +43,21 @@ def generate(n, m, density, seed=0, repair=True, name=None):
                 sous_ensemble.add(e)
         subsets.append(sous_ensemble)
 
-    if repair:
-        # 1. Les éléments couverts par aucun sous-ensemble
-        #    sont ajoutés à un sous-ensemble choisi au hasard.
-        covered = set()
-        for s in subsets:
-            covered = covered | s
-        for e in range(n):
-            if e not in covered:
-                j = rng.randrange(m)
-                subsets[j].add(e)
+    # Réparation, faite à chaque génération pour que l'instance soit toujours faisable.
+    # 1. Les éléments couverts par aucun sous-ensemble
+    #    sont ajoutés à un sous-ensemble choisi au hasard.
+    covered = set()
+    for s in subsets:
+        covered = covered | s
+    for e in range(n):
+        if e not in covered:
+            j = rng.randrange(m)
+            subsets[j].add(e)
 
-        # 2. Les sous-ensembles vides reçoivent un élément au hasard.
-        for s in subsets:
-            if len(s) == 0:
-                s.add(rng.randrange(n))
+    # 2. Les sous-ensembles vides reçoivent un élément au hasard.
+    for s in subsets:
+        if len(s) == 0:
+            s.add(rng.randrange(n))
 
     if name is None:
         name = f"rand_n{n}_m{m}_p{density:g}_s{seed}"

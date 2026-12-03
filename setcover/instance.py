@@ -12,6 +12,10 @@ class Instance:
         self.subsets = [set(s) for s in subsets]    # subsets[j] = éléments couverts par j
         self.m = len(self.subsets)                  # nombre de sous-ensembles
         self.name = name
+        # covering est une liste de taille n, avec une case par élément de l'univers.
+        # La case covering[e] contient les indices des sous-ensembles qui contiennent l'élément e.
+        # (index inverse de subsets, rempli plus bas)
+        self.covering = []
 
         # vérification : chaque élément doit être entre 0 et n-1
         for j in range(self.m):
@@ -20,7 +24,6 @@ class Instance:
                     raise ValueError(f"sous-ensemble {j} : élément {e} hors de [0, {n - 1}]")
 
         # covering[e] = liste des sous-ensembles qui contiennent e
-        self.covering = []
         for e in range(n):
             self.covering.append([])
         for j in range(self.m):
