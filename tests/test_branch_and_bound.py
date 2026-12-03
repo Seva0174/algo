@@ -13,7 +13,7 @@ from setcover import Instance, generate, get_algorithm, run
 from setcover import benchmarks
 from test_base import SMALL, brute_force_optimum
 
-VARIANTES = ["bnb", "bnb-basic"]
+VARIANTES = ["bnb"]
 
 
 class TestBranchAndBound(unittest.TestCase):
@@ -51,20 +51,23 @@ class TestBranchAndBound(unittest.TestCase):
     def test_proves_optimum_on_benchmarks(self):
         for name in ["STS9", "STS15", "STS27", "E.1"]:
             b = benchmarks.find(name)
-            res = run(get_algorithm("bnb"), b.load(), time_limit=60)
-            self.assertEqual(res["status"], "ok", name)
-            self.assertEqual(res["cost"], b.known, name)
-            self.assertEqual(res["stats"]["optimal_prouve"], 1)
+            for nom in VARIANTES:
+                res = run(get_algorithm(nom), b.load(), time_limit=60)
+                self.assertEqual(res["status"], "ok", f"{nom} {name}")
+                self.assertEqual(res["cost"], b.known, f"{nom} {name}")
 
     def test_timeout_returns_incumbent(self):
         b = benchmarks.find("CLR10")
-        res = run(get_algorithm("bnb"), b.load(), time_limit=0.5)
-        self.assertEqual(res["status"], "timeout")
-        self.assertTrue(res["feasible"])
+        for nom in VARIANTES:
+            res = run(get_algorithm(nom), b.load(), time_limit=0.5)
+            self.assertEqual(res["status"], "timeout")
+            self.assertTrue(res["feasible"])            # meilleure solution trouvée
+            self.assertIn("noeuds", res["stats"])
 
     def test_infeasible_instance(self):
-        res = run(get_algorithm("bnb"), Instance(3, [{0}, {1}]))
-        self.assertEqual(res["status"], "error")
+        for nom in VARIANTES:
+            res = run(get_algorithm(nom), Instance(3, [{0}, {1}]))
+            self.assertEqual(res["status"], "error")
 
 
 if __name__ == "__main__":

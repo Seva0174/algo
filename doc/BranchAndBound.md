@@ -1,47 +1,54 @@
 # Branch & Bound for Set Cover
 
-File: `setcover/algorithms/branch_and_bound.py` — run with
-`python3 -m setcover solve -a bnb E.1 --show`.
+Author: Jughurta Mehenni.
 
-Two registered versions:
-
-| Name | Lower bound used |
-|---|---|
-| `bnb` | max(gain bound, disjoint-elements bound) |
-| `bnb-basic` | simple bound `ceil(uncovered / largest gain)` only |
-
-Both use the same tree, the same branching rule and the same initial solution, so comparing
-them measures **only the effect of the lower bound**.
+File: `setcover/algorithms/branch_and_bound.py` (name `bnb`). Run with `python3 -m setcover solve -a bnb E.1 --show`.
 
 ## 1. The idea
 
 Brute force (`doc/BF-Defence2_v2.0.md`) tries every combination of subsets. Branch & Bound
 explores the same kind of search tree, but **cuts every branch that provably cannot beat the
-best cover already found**:
+best cover already found**.
 
-> In a node, `chosen` is the set of subsets already taken. If
-> `|chosen| + LB ≥ |best|`, where `LB` is a lower bound on the number of subsets still
-> needed, no cover below this node can be smaller than `best`: the node is pruned.
+- **Branch**: split a problem into smaller ones (the children of a node).
+- **Bound**: estimate the best possible result inside a branch. If even this best case is not
+  better than the best cover known, the branch is **pruned** without being explored.
 
-Three ingredients: an **upper bound** (a good cover found early), a **branching rule** (how
-the tree is split) and a **lower bound** (how much each branch costs at least).
+A node of the tree is the list `chosen` of subsets already taken. `best` is the best complete
+cover found so far.
 
-## 2. Upper bound: the initial solution
+## 2. The three rules of `bnb`
 
-Before the search, the classic greedy (`doc/Greedy.md`) builds a cover; the subsets that
-became redundant are then removed (scanned from the last chosen to the first). This cover is
-the initial `best`, and it is saved with `ctx.improve()`. With a time limit, the runner
-returns `best` if the search does not finish, so the method is never worse than greedy.
+### 2.1 Branch on an uncovered element
 
-## 3. Branching on an element
+Take an uncovered element `e`. **Every cover contains at least one subset that contains `e`**
+(otherwise `e` stays uncovered). So there is one child per candidate `j` of `e` (the subsets of
+`instance.covering[e]`): "add `j`".
 
-At each node, take the uncovered element `e` that has the **fewest candidate subsets**
-(subsets that contain it and are not forbidden). **Any** cover must contain one of those
-subsets, so there is one child per candidate `j`: "add `j`".
+- `e` is the uncovered element with the **fewest candidates**: fewer children, and an element
+  with a single candidate forces the choice.
+- The candidates are tried by **decreasing gain** (number of new elements they cover): a good
+  cover is found early, so later branches are cut sooner.
 
-To avoid exploring the same solution several times, once the child `j` has been fully
-explored, `j` is **forbidden** in the following children. Example with candidates
-`j1, j2, j3`:
+### 2.2 Bound
+
+Let `remaining` be the number of uncovered elements and `max_gain` the largest number of
+uncovered elements that one allowed subset covers. Each added subset covers at most
+`max_gain` new elements, so at least
+
+```
+LB = ceil(remaining / max_gain)
+```
+
+more subsets are needed. If `|chosen| + LB ≥ |best|`, no cover in this branch can be
+**strictly smaller** than `best`: the branch is pruned. If `max_gain = 0`, the remaining
+elements can no longer be covered: dead end.
+
+### 2.3 Forbid the subsets already tried
+
+Without care, the cover `{A, B}` would be explored twice: once in the child "add A" (then B
+deeper), once in the child "add B" (then A deeper). So once the child `j` has been explored,
+`j` is **forbidden** in the next children. With candidates `j1, j2, j3`:
 
 | Child | Meaning |
 |---|---|
@@ -49,159 +56,125 @@ explored, `j` is **forbidden** in the following children. Example with candidate
 | 2 | `j2` is in the cover, `j1` is not |
 | 3 | `j3` is in the cover, `j1` and `j2` are not |
 
-These cases are disjoint and cover all possibilities, so the search stays **exact** and never
-visits a solution twice. The forbidden marks are removed when the search goes back to the
-parent.
+These cases are disjoint (no cover is in two children) and complete (a cover is in the child
+of the first candidate it contains): every cover is explored **exactly once**. The forbidden
+marks are removed when the search goes back to the parent.
 
-Why the element with the fewest candidates? It gives the fewest children (a narrow tree), and
-an element with a single candidate forces the choice with no branching at all. If an element
-has **no** candidate left, the node is a dead end.
+### 2.4 Start
 
-The candidates are tried by decreasing gain (number of uncovered elements they cover), so good
-covers are found early and the upper bound decreases quickly.
+`best` = all the subsets: it is always a cover (the instance is checked to be feasible), and
+the search improves it quickly. No greedy or other heuristic is needed.
 
-## 4. Lower bounds
-
-`LB` must never overestimate the number of subsets still needed, otherwise an optimal branch
-could be cut. Let `r` be the number of uncovered elements and `gain[j]` the number of uncovered
-elements of the allowed subset `j`.
-
-**Simple bound** (`bnb-basic`): one subset covers at most `max gain` new elements, so at least
-`ceil(r / max gain)` subsets are needed.
-
-**Gain bound**: sort the gains in decreasing order `g1 ≥ g2 ≥ …`. With `k` subsets we cover at
-most `g1 + … + gk` elements, so `LB` is the smallest `k` with `g1 + … + gk ≥ r`. It is always at
-least the simple bound.
-
-**Disjoint-elements bound**: if two uncovered elements have no candidate subset in common, no
-single subset can cover both, so they need two different subsets. More generally, a set of
-uncovered elements whose candidate lists are pairwise disjoint needs one subset per element.
-Finding the largest such set is itself hard, so it is built greedily (elements with few
-candidates first). Any such set gives a valid bound.
-
-`bnb` uses the maximum of the gain bound and the disjoint-elements bound. The two are
-complementary: the gain bound is strong when subsets are small compared to `r`; the disjoint
-bound is strong when elements are covered by few subsets (sparse instances, STS).
-
-## 5. Pseudocode
+## 3. Pseudocode
 
 ```
-best ← greedy solution without redundant subsets
-explore(chosen):
-    if every element is covered:
+best ← all subsets
+explore(chosen, covered):
+    if covered = universe:                               # leaf
         if |chosen| < |best|: best ← chosen
         return
-    if |chosen| + LB(chosen) ≥ |best|: return           # pruning
+    max_gain ← max over allowed j of |S_j \ covered|
+    if max_gain = 0: return                              # dead end
+    if |chosen| + ceil(remaining / max_gain) ≥ |best|: return     # pruning
     e ← uncovered element with the fewest allowed candidates
-    for j in candidates(e), by decreasing gain:
-        if |chosen| + 1 ≥ |best|: stop                   # cannot improve any more
-        explore(chosen ∪ {j})
-        forbid j                                         # for the next children
+    for j in allowed candidates of e, by decreasing gain:
+        explore(chosen + [j], covered ∪ S_j)
+        forbid j
     allow again the subsets forbidden here
 ```
 
-## 6. Worked example
+## 4. Why it is exact
 
-Universe `{0..5}`, `S0 = {0,1,2,3}`, `S1 = {0,1,4}`, `S2 = {2,3,5}` (greedy is not optimal on
-it, see `Greedy.md` §6).
+1. The children of a node form a **partition** of the covers below it (§2.3), so the full
+   tree contains every cover, once.
+2. `LB` never overestimates: `k` subsets cover at most `k · max_gain` new elements. Pruning
+   only removes covers of size ≥ `|best|`.
+3. So, if the search finishes, no cover smaller than `best` exists: **`best` is optimal**.
 
-- Greedy gives `{S0, S1, S2}`. `S0` is redundant (its elements are all covered by `S1` and
-  `S2`), so it is removed: **the initial `best` is already `{S1, S2}`, cost 2**.
-- Root: 6 uncovered elements, gains `[4, 3, 3]`, so `LB = 2` (4 + 3 ≥ 6).
-  `0 + 2 ≥ 2`: the root is pruned. Optimality is proven with **one node**.
+With a time limit, `ctx.check_time()` (called at each node) stops the search; the runner then
+returns the best cover found (`ctx.improve()` at each new best), with status `timeout`:
+it is **not proven** optimal.
 
-On the local search counter-example (`LocalSearch.md` §5), where greedy gives cost 3 with no
-redundant subset, the root has `LB = 2 < 3`, so the tree is explored and finds `{S2, S4}`
-(cost 2); every other branch is then cut by `|chosen| + 1 ≥ 2`.
+## 5. Worked example
 
-## 7. Implementation details
+Universe `{0..6}` (the example where local search stays stuck at 3, `LocalSearch.md` §5):
 
-- **Incremental state**: `nb_couvert[e]` (number of chosen subsets containing `e`) and
-  `gain[j]` are updated when a subset is added or removed (`ajouter` / `retirer`), with the
-  same technique as the greedy (`instance.covering[e]`). A node therefore does not rebuild
-  the covered set.
-- **Cost of a node**: O(nnz) to list the uncovered elements and their candidates, plus
-  O(m log m) to sort the gains.
-- **Recursion depth**: at most `|best| − 1` (a child is only created when
-  `|chosen| + 1 < |best|`); the recursion limit is raised accordingly.
-- **Time limit**: `ctx.check_time()` at every node; `ctx.improve()` at every new best cover.
-- **Statistics** (CSV column `stats`): `cout_initial` (initial upper bound), `noeuds` (nodes
-  explored), `elagages` (nodes pruned by the bound), `optimal_prouve = 1` when the search
-  finished. On timeout `noeuds` and `elagages` are still written, `optimal_prouve` is not.
-- **Infeasible instance**: `ValueError` (status `error`).
-- `exact = True`.
+```
+S0 = {0,1,3,6}   S1 = {3,6}   S2 = {0,1,2,5}   S3 = {3,4}   S4 = {2,3,4,6}
+```
 
-## 8. Complexity
+- Root: `best` = all 5 subsets. Element 5 has a single candidate (`S2`): the choice is forced.
+- Node `[S2]`: uncovered `{3,4,6}`. Element 4 has two candidates, `S4` (gain 3) and `S3`
+  (gain 2). `S4` first: everything is covered, **`best = [S2, S4]`, cost 2**.
+- Back in `[S2]`, `S4` is now forbidden and the next child is `S3`. Node `[S2, S3]`:
+  element 6 is still uncovered, so `LB = 1`, and `2 + 1 ≥ 2`: it is pruned.
+- End of the search after 4 nodes: cost 2 is **proven optimal**.
 
-Worst case exponential, like every exact method for an NP-hard problem: with `f` candidates
-per element and a depth `k`, the tree has up to `f^k` nodes. Compared with brute force, which
-enumerates `C(m,0) + … + C(m,k*)` combinations, the B&B:
+## 6. Complexity
 
-- branches on **one element** (only `f` children instead of `m` subsets);
-- never visits the same solution twice (forbidden subsets);
-- prunes with the bound, which is the main source of speed.
+- **Worst case: exponential**, as for every exact method on an NP-hard problem: with `f`
+  candidates per element and depth `k`, up to `f^k` nodes.
+- **One node**: O(nnz) (computing the gains `|S_j \ covered|`), plus the choice of `e`.
+- **Memory**: O(n + m) for the sets, plus the recursion stack (depth < `|best|`).
 
-Memory: O(n + m) for the state, plus the recursion stack.
+Compared with brute force: brute force enumerates all the combinations of the `m` subsets by
+increasing size; the B&B only branches on the `f` candidates of **one** element, never visits
+a cover twice, and cuts with the bound.
 
-## 9. Observed results
+## 7. Observed results
 
 One run per instance (the method is deterministic), time limit 60 s:
 
 ```
-python3 -m setcover bench -a bnb -a bnb-basic E STS9 STS15 STS27 STS45 STS81 CLR10 CYC6 CYC7 -t 60 -o results/bnb.csv
+python3 -m setcover bench -a bnb E STS9 STS15 STS27 STS45 STS81 CLR10 CYC6 CYC7 -t 60 -o results/bnb.csv
 ```
 
-"Initial" is the greedy cover without redundant subsets. A status `ok` means the optimum is
-**proven**; on `timeout` the cost is the best cover found within 60 s.
+Status `ok` means the optimum is **proven**; on `timeout` the cost is the best cover found
+within 60 s. The greedy column comes from `doc/Greedy.md` / `doc/LocalSearch.md`.
 
-| Instance | Ref | Initial | `bnb` cost | `bnb` time | `bnb` nodes | `bnb-basic` time | `bnb-basic` nodes |
-|---|---|---|---|---|---|---|---|
-| E.1 | 5 (optimal) | 5 | 5 ✓ | 1.0 s | 6 651 | 1.4 s | 11 031 |
-| E.2 | 5 (optimal) | 5 | 5 ✓ | 2.4 s | 17 826 | 6.7 s | 57 007 |
-| E.3 | 5 (optimal) | 5 | 5 ✓ | 2.3 s | 17 511 | 5.4 s | 46 585 |
-| E.4 | 5 (optimal) | 6 | **5** ✓ | 2.4 s | 21 351 | 4.2 s | 41 332 |
-| E.5 | 5 (optimal) | 5 | 5 ✓ | 1.8 s | 12 850 | 3.0 s | 25 927 |
-| STS9 | 5 (optimal) | 5 | 5 ✓ | < 1 ms | 25 | < 1 ms | 25 |
-| STS15 | 9 (optimal) | 9 | 9 ✓ | 2 ms | 237 | 2 ms | 290 |
-| STS27 | 18 (optimal) | 19 | **18** ✓ | 0.13 s | 10 925 | 0.17 s | 19 546 |
-| STS45 | 30 (optimal) | 33 | **30** ✓ | 9.9 s | 391 679 | 19.6 s | 1 053 494 |
-| STS81 | 61 (optimal) | 65 | **61** | timeout | – | timeout | – |
-| CLR10 | 25 (bks) | 32 | **30** | timeout | – | timeout | – |
-| CYC6 | 60 (bks) | 60 | 60 | timeout | – | timeout | – |
-| CYC7 | 144 (bks) | 144 | 144 | timeout | – | timeout | – |
-
-✓ = optimality proven by the search.
+| Instance | Reference | Greedy | `bnb` cost | Status | Time | Nodes |
+|---|---|---|---|---|---|---|
+| E.1 | 5 (optimal) | 5 | 5 | ok ✓ | 1.3 s | 15 361 |
+| E.2 | 5 (optimal) | 5 | 5 | ok ✓ | 5.1 s | 57 283 |
+| E.3 | 5 (optimal) | 5 | 5 | ok ✓ | 4.0 s | 46 768 |
+| E.4 | 5 (optimal) | 6 | **5** | ok ✓ | 3.4 s | 41 632 |
+| E.5 | 5 (optimal) | 5 | 5 | ok ✓ | 2.3 s | 26 385 |
+| STS9 | 5 (optimal) | 5 | 5 | ok ✓ | < 1 ms | 31 |
+| STS15 | 9 (optimal) | 9 | 9 | ok ✓ | 1 ms | 307 |
+| STS27 | 18 (optimal) | 19 | **18** | ok ✓ | 0.12 s | 19 245 |
+| STS45 | 30 (optimal) | 33 | **30** | ok ✓ | 15.9 s | 1 110 024 |
+| STS81 | 61 (optimal) | 65 | **61** | timeout | 60 s | 2 181 637 |
+| CLR10 | 25 (bks) | 33 | **30** | timeout | 60 s | 1 091 810 |
+| CYC6 | 60 (bks) | 60 | 63 | timeout | 60 s | 2 849 033 |
+| CYC7 | 144 (bks) | 148 | 164 | timeout | 60 s | 1 233 531 |
 
 Random instances (3 seeds per point, time limit 20 s), compared with the other exact methods:
 
-| n × m, density | brute force | dynamic programming | `bnb-basic` | `bnb` |
-|---|---|---|---|---|
-| 30 × 25, 0.15 | 0.2 – 0.4 s | 1.0 – 1.3 s | < 1 ms | < 1 ms |
-| 50 × 40, 0.10 | timeout | timeout | < 3 ms | < 3 ms |
-| 80 × 60, 0.10 | timeout | timeout | 0.05 – 0.44 s | 0.01 – 0.09 s |
-| 100 × 100, 0.05 | timeout | timeout | 0.5 – 7.3 s | 0.07 – 0.54 s |
+| n × m, density | brute force | dynamic programming | `bnb` |
+|---|---|---|---|
+| 30 × 25, 0.15 | 0.2 – 0.4 s | 1.0 – 1.3 s | < 1 ms |
+| 50 × 40, 0.10 | timeout | timeout | < 3 ms |
+| 80 × 60, 0.10 | timeout | timeout | 0.04 – 0.35 s |
+| 100 × 100, 0.05 | timeout | timeout | 0.5 – 6.9 s |
 
 **Reading**:
 
-- `bnb` **proves the optimum** on all E instances and on STS9 – STS45, where brute force
-  already fails at STS27 and E.1. On E.4, STS27 and STS45 it improves the greedy cover
+- `bnb` **proves the optimum** on all E instances and on STS9 – STS45, while brute force
+  already fails on STS27 and E.1. On E.4, STS27 and STS45 it is better than greedy
   (6 → 5, 19 → 18, 33 → 30).
-- The stronger bound **halves to thirds the number of nodes** (STS45: 392 k vs 1.05 M
-  nodes, E.2: 18 k vs 57 k) and the time, even though each node costs more (sorting the
-  gains, disjoint elements). On random instances the gap reaches a factor 10 – 25
-  (100 × 100).
-- On E, the optimum is often the initial cover: all the time is spent **proving** that no
-  cover of size 4 exists. The bound is the key to that proof.
-- When it does not finish, the method stays useful as an **anytime** method: it reaches the
-  optimum 61 on STS81 (greedy 65) and 30 on CLR10 (greedy 33, local search 32), without
-  proving it.
-- On **CYC** the greedy cover is already at the best known value and the bounds are far
-  below it, so the tree is too large to close: the proof is out of reach with these simple
-  bounds. A linear programming relaxation would give a much stronger bound, at the price of
-  a solver.
+- On E, a cover of size 5 is found almost at once: most of the time is spent **proving** that
+  no cover of size 4 exists. This proof is what the bound makes possible.
+- On random instances it solves in under 7 s sizes where brute force and dynamic programming
+  time out after 20 s.
+- When it does not finish, it is still an **anytime** method: it reaches the optimum 61 on
+  STS81 (without proving it) and 30 on CLR10 (greedy 33, local search 32).
+- On **CYC** it is worse than greedy within 60 s (63 vs 60 on CYC6, 164 vs 148 on CYC7): it
+  starts from "all subsets" and the depth-first search improves slowly on these large sparse
+  instances. Starting from the greedy cover would fix this (it would then never be worse than
+  greedy), at the cost of one more ingredient.
 - Timings are measured in Python on one machine and are only indicative.
 
-## 10. References
+## 8. References
 
 - A. H. Land and A. G. Doig, *An automatic method of solving discrete programming problems*,
   Econometrica, 28(3), 497–520, 1960 (origin of Branch & Bound).
@@ -212,5 +185,5 @@ Random instances (3 seeds per point, time limit 20 s), compared with the other e
 - Wikipedia, *Branch and bound*: <https://en.wikipedia.org/wiki/Branch_and_bound>
 - Wikipedia, *Set cover problem*: <https://en.wikipedia.org/wiki/Set_cover_problem>
 
-The branching rule, the forbidding of tried subsets and the two lower bounds are classic ideas
-for set covering, implemented here in our own simple form (no linear programming).
+The branching rule, the forbidding of tried subsets and the lower bounds are classic ideas for
+set covering, implemented here in our own simple form (no linear programming).

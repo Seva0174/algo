@@ -11,7 +11,7 @@ from . import bruteforce  # enregistre "bruteforce"
 from . import greedy  # enregistre "greedy"
 from . import simulated_annealing  # enregistre "sa"
 from . import greedy_random  # enregistre "greedy-random"
-from . import branch_and_bound  # enregistre "bnb" et "bnb-basic"
+from . import branch_and_bound  # enregistre "bnb"
 from . import dynamicprogramming  # enregistre "dynamicprogramming"
 from . import local_search  # enregistre "local-search"
 
