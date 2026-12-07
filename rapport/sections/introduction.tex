@@ -1,0 +1,194 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Le problème de couverture minimale d'ensembles}
+
+Pour mener à bien un projet, il faut réunir un certain nombre de compétences. Plusieurs
+personnes sont disponibles, et chacune possède quelques-unes de ces compétences. On veut
+former un comité avec le moins de personnes possible, de sorte que chaque compétence
+nécessaire soit maîtrisée par au moins un membre du comité~\cite[p.~1118]{cormen2009}.
+C'est un cas du problème de couverture minimale d'ensembles (\emph{Minimum Set Cover
+Problem}).
+
+De façon générale, on dispose :
+\begin{itemize}
+  \item d'un ensemble d'\emph{éléments} à couvrir (les compétences), appelé l'univers ;
+    on note $n$ leur nombre ;
+  \item d'une liste de \emph{sous-ensembles} de ces éléments (les compétences de chaque personne) ;
+    on note $m$ leur nombre, et on les appelle $S_1, S_2, \dots, S_m$.
+\end{itemize}
+
+\paragraph{Couverture et optimum.}
+Une \emph{couverture} est un choix de sous-ensembles tel que chaque élément appartient à
+au moins l'un d'eux. On cherche la couverture qui utilise le moins de sous-ensembles ;
+ce nombre minimal s'appelle l'\emph{optimum}.
+
+Dans ce projet, nous étudions la version dite \emph{unicost} : tous les sous-ensembles ont
+le même coût, donc seul leur nombre compte.
+
+\paragraph{Instance.}
+Une \emph{instance} est un cas particulier du problème : une liste d'éléments et une
+liste de sous-ensembles. C'est ce que reçoit un algorithme en entrée.
+
+\paragraph{Exemple.}
+La figure~\ref{fig:exemple} montre une petite instance avec $n = 6$ éléments, numérotés
+de 1 à 6, et $m = 5$ sous-ensembles :
+$S_1 = \{1, 2, 3\}$, $S_2 = \{4, 5\}$, $S_3 = \{3, 6\}$, $S_4 = \{2, 5\}$ et
+$S_5 = \{5, 6\}$. L'élément~4 n'est contenu que dans $S_2$, donc $S_2$ est obligatoire.
+Il reste alors à couvrir les éléments 1, 2, 3 et 6, et aucun sous-ensemble ne les
+contient tous. Il faut donc au moins trois sous-ensembles, et $\{S_1, S_2, S_3\}$ est
+une couverture optimale.
+
+% Les six éléments, placés sur une grille 3 x 2.
+\newcommand{\elements}{%
+  \foreach \nom/\x/\y in {1/0/1, 2/1/1, 3/2/1, 4/0/0, 5/1/0, 6/2/0}
+    \node[circle, draw, fill=white, minimum size=6mm, inner sep=0pt] (e\nom) at (\x,\y) {\nom};%
+}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.4, ens/.style={draw, rounded corners=8pt, thick, fill opacity=0.12}]
+      \elements
+      \draw[ens, color=blue,   fill=blue]   (-0.40, 0.65) rectangle (2.40, 1.35);
+      \draw[ens, color=red,    fill=red]    (-0.32,-0.32) rectangle (1.32, 0.32);
+      \draw[ens, color=green!60!black, fill=green] (1.65,-0.40) rectangle (2.35, 1.40);
+      \draw[ens, color=orange, fill=orange] (0.70,-0.28) rectangle (1.30, 1.28);
+      \draw[ens, color=violet, fill=violet] (0.62,-0.38) rectangle (2.28, 0.38);
+      \elements
+      \node[blue]            at (-0.75, 1.0)  {$S_1$};
+      \node[red]             at (-0.75, 0.0)  {$S_2$};
+      \node[green!60!black]  at ( 2.75, 1.0)  {$S_3$};
+      \node[orange]          at ( 1.0,  1.65) {$S_4$};
+      \node[violet]          at ( 2.75, 0.0)  {$S_5$};
+    \end{tikzpicture}
+    \caption{L'instance : 6 éléments et 5 sous-ensembles.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.4, ens/.style={draw, rounded corners=8pt, thick, fill opacity=0.12}]
+      \draw[ens, color=blue,   fill=blue,  line width=1.5pt]  (-0.40, 0.65) rectangle (2.40, 1.35);
+      \draw[ens, color=red,    fill=red,   line width=1.5pt]  (-0.32,-0.32) rectangle (1.32, 0.32);
+      \draw[ens, color=green!60!black, fill=green, line width=1.5pt] (1.65,-0.40) rectangle (2.35, 1.40);
+      \draw[gray!50, dashed, rounded corners=8pt] (0.70,-0.28) rectangle (1.30, 1.28);
+      \draw[gray!50, dashed, rounded corners=8pt] (0.62,-0.38) rectangle (2.28, 0.38);
+      \elements
+      \node[blue]            at (-0.75, 1.0)  {$S_1$};
+      \node[red]             at (-0.75, 0.0)  {$S_2$};
+      \node[green!60!black]  at ( 2.75, 1.0)  {$S_3$};
+      \node[gray]            at ( 1.0,  1.65) {$S_4$};
+      \node[gray]            at ( 2.75, 0.0)  {$S_5$};
+    \end{tikzpicture}
+    \caption{Une couverture optimale : $S_1$, $S_2$ et $S_3$.}
+  \end{subfigure}
+  \caption{Exemple d'instance du problème. Chaque cadre coloré est un sous-ensemble ;
+    les sous-ensembles non choisis sont en pointillés.}
+  \label{fig:exemple}
+\end{figure}
+
+\subsection{Pourquoi ce problème est difficile}
+
+La méthode la plus directe consiste à essayer toutes les combinaisons de sous-ensembles et
+à garder la plus petite qui couvre tout. Comme chaque sous-ensemble peut être pris ou non,
+il y a $2^m$ combinaisons possibles pour $m$ sous-ensembles : leur nombre double à chaque
+sous-ensemble ajouté. Le tableau~\ref{tab:explosion}, repris de Garey et
+Johnson~\cite[figure~1.2]{garey1979}, donne le temps nécessaire pour effectuer $2^m$
+opérations.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{rr}
+    \toprule
+    \textbf{Sous-ensembles $m$} & \textbf{Temps pour $2^m$ opérations} \\
+    \midrule
+    10 & 0{,}001 seconde \\
+    20 & 1 seconde \\
+    30 & 17{,}9 minutes \\
+    40 & 12{,}7 jours \\
+    50 & 35{,}7 ans \\
+    60 & 366 siècles \\
+    \bottomrule
+  \end{tabular}
+  \caption{Temps de calcul d'un algorithme qui effectue $2^m$ opérations, à raison d'une
+    opération par microseconde (d'après~\cite[figure~1.2]{garey1979}).}
+  \label{tab:explosion}
+\end{table}
+
+À titre de comparaison, chaque instance de la famille E de nos benchmarks contient
+500 sous-ensembles~\cite{uscp_instances}.
+
+La difficulté tient au problème lui-même, qui est \emph{NP-difficile} : il figure
+parmi les 21 problèmes dont Karp a montré la difficulté en
+1972~\cite{karp1972,garey1979}. Sa version décision généralise en effet le problème de
+la couverture de sommets (\emph{vertex cover}), lui-même NP-complet~\cite[p.~1117--1118]{cormen2009}. On ne connaît donc aucun algorithme qui trouve à coup sûr
+l'optimum en un temps raisonnable sur toutes les instances, et la plupart des chercheurs
+pensent qu'il n'en existe pas.
+
+On distingue donc deux familles de méthodes. Les \emph{méthodes exactes} garantissent l'optimum :
+elles essaient d'éviter d'explorer toutes les combinaisons, mais deviennent très lentes
+quand l'instance grandit. Les \emph{méthodes approchées} (ou heuristiques) trouvent très
+vite une bonne couverture, sans garantie qu'elle soit la plus petite.
+
+\subsection{Objectif du projet}
+
+Le projet consiste à implémenter plusieurs algorithmes de ces deux familles et à les
+comparer expérimentalement sur deux critères : leur temps d'exécution et la qualité de
+leurs solutions, c'est-à-dire l'écart entre la taille de la couverture trouvée et
+l'optimum (figure~\ref{fig:demarche}). Nous cherchons ainsi à identifier les points
+forts et les points faibles de chaque méthode, et les types d'instances sur lesquels
+chacune est la plus adaptée.
+
+Les algorithmes sont testés sur des instances aléatoires et sur des instances de référence de la collection
+USCP~\cite{uscp_instances}. Nous générons les instances aléatoires en choisissant $n$,
+$m$ et la proportion moyenne d'éléments dans un sous-ensemble, ce qui permet de mesurer
+l'effet de chaque paramètre séparément. Pour les instances USCP, on connaît soit l'optimum prouvé, soit
+seulement la meilleure solution trouvée à ce jour (\emph{best known solution}) ; nous
+distinguons toujours ces deux cas.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      boite/.style={draw, rounded corners, thick, align=center, minimum height=0.9cm,
+                    text width=2.4cm, font=\small},
+      groupe/.style={draw, dashed, rounded corners, inner sep=6pt},
+      titre/.style={font=\small\itshape},
+      fleche/.style={-Stealth, thick}]
+    % Colonne 1 : les instances
+    \node[boite, fill=blue!10]   (gen)   at (0, 0.65)  {Générateur aléatoire};
+    \node[boite, fill=blue!10]   (bench) at (0,-0.65)  {Benchmarks USCP};
+    \node[groupe, fit=(gen)(bench)] (instances) {};
+    \node[titre, above=1mm of instances] {Instances};
+    % Colonne 2 : les algorithmes
+    \node[boite, fill=orange!15] (exact) at (4.2, 0.65) {Méthodes exactes};
+    \node[boite, fill=orange!15] (appr)  at (4.2,-0.65) {Méthodes approchées};
+    \node[groupe, fit=(exact)(appr)] (algos) {};
+    \node[titre, above=1mm of algos] {Algorithmes};
+    % Colonnes 3 et 4 : mesures puis analyse
+    % Mesures et analyse sur la même ligne que le centre des groupes
+    \coordinate (x3) at (8.6, 0);
+    \coordinate (x4) at (12.4, 0);
+    \node[boite, fill=green!12, text width=3cm] (mes) at (x3 |- instances.center)
+      {Mesures : temps, taille, écart à l'optimum};
+    \node[boite, fill=gray!15] (ana) at (x4 |- instances.center) {Analyse et comparaison};
+    % Une seule flèche entre deux étapes
+    \draw[fleche] (instances.east) -- (instances.east -| algos.west);
+    \draw[fleche] (algos.east)     -- (algos.east -| mes.west);
+    \draw[fleche] (mes.east)       -- (ana.west);
+  \end{tikzpicture}
+  \caption{Démarche expérimentale du projet : chaque algorithme est exécuté sur chaque
+    instance, puis les mesures sont analysées.}
+  \label{fig:demarche}
+\end{figure}
+
+\subsection{Organisation du rapport}
+
+La section~\ref{sec:algos} présente les algorithmes implémentés et la
+section~\ref{sec:impl} l'organisation du code. La section~\ref{sec:protocole} décrit le
+protocole expérimental ; les résultats sont présentés dans la
+section~\ref{sec:resultats} puis analysés dans la section~\ref{sec:analyse}. La
+section~\ref{sec:application} applique nos algorithmes à un problème réel, et la
+section~\ref{sec:organisation} décrit l'organisation du travail dans le groupe. La
+checklist du projet et les instructions pour reproduire les résultats sont données en
+annexe.

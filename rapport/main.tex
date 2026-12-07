@@ -1,0 +1,57 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Définition}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{longtable}
+% \usepackage{algorithm}      % pseudo-code : installer texlive-science (paquet "algorithms")
+% \usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\title{Problème de couverture minimale d'ensembles\\
+\large Projet \emph{Advanced Algorithms} --- Master DSC/MLDM 2026-2027}
+\author{CINQUE \and MEHENNI \and BENKACEM \and NAKAI \and TAN}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\input{sections/introduction}
+\input{sections/algorithmes}
+\input{sections/implementation}
+\input{sections/protocole}
+\input{sections/resultats}
+\input{sections/analyse}
+\input{sections/application}
+\input{sections/organisation}
+\input{sections/conclusion}
+
+\bibliographystyle{plain}
+\nocite{*}
+\bibliography{references}
+
+\appendix
+\input{sections/checklist}
+\input{sections/reproduction}
+
+\end{document}

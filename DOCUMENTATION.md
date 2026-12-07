@@ -193,13 +193,13 @@ Formats are described in [section 7](#7-file-formats).
 ### 4.3 `generator.py` — random instances
 
 ```python
-generate(n, m, density, seed=0, repair=True, name=None) -> Instance
+generate(n, m, density, seed=0, name=None) -> Instance
 ```
 
 - each pair (element, subset) is included independently with probability `density`
   (this is the generator required by the subject);
 - uses its own `random.Random(seed)`: **same parameters + same seed ⇒ same instance**;
-- `repair=True` (default) guarantees feasibility: every uncovered element is added to a
+- a repair step, always applied, guarantees feasibility: every uncovered element is added to a
   random subset, and every empty subset receives one random element. For very small
   densities the real density is therefore a bit higher than `density`; report
   `instance.density()` (also in the CSV) rather than the parameter;
