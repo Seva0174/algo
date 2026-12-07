@@ -27,6 +27,8 @@ mieux que la meilleure solution déjà trouvée. Trois idées :
    (par exemple {A, B} une fois par A puis une fois par B).
 
 Départ : ``meilleure`` = tous les sous-ensembles (toujours une couverture).
+Variante ``bnb-greedy`` (en bas du fichier) : même algorithme, même borne,
+mais on part de la solution du glouton, ce qui permet de couper plus tôt.
 L'algorithme est EXACT : si l'exploration se termine, ``meilleure`` est
 optimale. En cas de limite de temps, le runner renvoie la meilleure solution
 trouvée (statut ``timeout``, optimalité non prouvée).
@@ -36,11 +38,13 @@ Complexité : exponentielle dans le pire cas ; chaque nœud coûte O(nnz)
 
 Lancer :
     python3 -m setcover solve -a bnb E.1 --show
+    python3 -m setcover solve -a bnb-greedy E.1 --show
 """
 
 import sys
 
 from .base import Algorithm, register
+from .greedy import Greedy
 
 
 @register
@@ -54,7 +58,8 @@ class BranchAndBound(Algorithm):
         self.instance = instance
         self.ctx = ctx
         self.univers = set(range(instance.n))
-        self.meilleure = list(range(instance.m))     # tout prendre couvre toujours tout
+        self.meilleure = self.solution_initiale(instance, ctx)
+        ctx.improve(self.meilleure)                  # renvoyée si le temps est écoulé
         self.interdit = set()                        # sous-ensembles déjà essayés par un frère
         self.noeuds = 0
 
@@ -66,6 +71,10 @@ class BranchAndBound(Algorithm):
         finally:
             ctx.stats["noeuds"] = self.noeuds        # écrit aussi en cas de timeout
         return self.meilleure
+
+    def solution_initiale(self, instance, ctx):
+        """Première couverture connue : tout prendre couvre toujours tout."""
+        return list(range(instance.m))
 
     def explorer(self, choisis, couverts):
         """choisis = sous-ensembles pris ; couverts = éléments qu'ils couvrent."""
@@ -116,3 +125,18 @@ class BranchAndBound(Algorithm):
             if j not in self.interdit:
                 compte += 1
         return compte
+
+
+@register
+class BranchAndBoundGreedy(BranchAndBound):
+    """Même Branch & Bound, même borne ; seule la solution de départ change.
+
+    On part de la couverture du glouton au lieu de « tous les sous-ensembles ».
+    Elle n'est pas forcément optimale, mais elle est valide et déjà petite :
+    la règle d'élagage coupe donc plus tôt, et en cas de limite de temps le
+    résultat n'est jamais pire que celui du glouton. L'algorithme reste exact.
+    """
+    name = "bnb-greedy"
+
+    def solution_initiale(self, instance, ctx):
+        return Greedy().solve(instance, ctx)

@@ -25,7 +25,7 @@ from setcover import generate, get_algorithm, run
 from setcover import benchmarks
 from test_base import brute_force_optimum
 
-EXACTS = ["bruteforce", "dynamicprogramming", "bnb", "bnb-basic"]
+EXACTS = ["bruteforce", "dynamicprogramming", "bnb", "bnb-greedy"]
 HEURISTIQUES = ["greedy", "greedy-random", "sa", "local-search"]
 
 # (n, m, densité) : petites tailles, car la force brute est en 2^m et la DP en 2^n

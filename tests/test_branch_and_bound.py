@@ -13,7 +13,7 @@ from setcover import Instance, generate, get_algorithm, run
 from setcover import benchmarks
 from test_base import SMALL, brute_force_optimum
 
-VARIANTES = ["bnb"]
+VARIANTES = ["bnb", "bnb-greedy"]
 
 
 class TestBranchAndBound(unittest.TestCase):
