@@ -1,0 +1,3 @@
+instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
+STS45,330,45,0.066667,bruteforce,True,0,timeout,,False,60.0000109169996,30,optimal,,combinaisons_testees=9531040;k_atteint=6,
+STS45,330,45,0.066667,dynamicprogramming,True,0,timeout,,False,60.00013545800175,30,optimal,,,

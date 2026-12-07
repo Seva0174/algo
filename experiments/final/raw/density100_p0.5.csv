@@ -1,0 +1,11 @@
+instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
+rand_n100_m100_p0.5_s0,100,100,0.498,bnb,True,0,ok,4,True,0.07325662500079488,,,,noeuds=1196;t_meilleure=0.0006,
+rand_n100_m100_p0.5_s0,100,100,0.498,greedy,False,0,ok,4,True,0.000152749998960644,,,,iterations=4,
+rand_n100_m100_p0.5_s1,100,100,0.5023,bnb,True,0,ok,4,True,0.08891474999836646,,,,noeuds=1429;t_meilleure=0.0006,
+rand_n100_m100_p0.5_s1,100,100,0.5023,greedy,False,0,ok,4,True,0.00014970800111768767,,,,iterations=4,
+rand_n100_m100_p0.5_s2,100,100,0.5038,bnb,True,0,ok,4,True,0.07576137500291225,,,,noeuds=1259;t_meilleure=0.0006,
+rand_n100_m100_p0.5_s2,100,100,0.5038,greedy,False,0,ok,4,True,0.00014916699728928506,,,,iterations=4,
+rand_n100_m100_p0.5_s3,100,100,0.5054,bnb,True,0,ok,4,True,0.09728208299929975,,,,noeuds=1318;t_meilleure=0.0006,
+rand_n100_m100_p0.5_s3,100,100,0.5054,greedy,False,0,ok,4,True,0.00015137499576667324,,,,iterations=4,
+rand_n100_m100_p0.5_s4,100,100,0.5051,bnb,True,0,ok,3,True,0.011570458002097439,,,,noeuds=239;t_meilleure=0.0071,
+rand_n100_m100_p0.5_s4,100,100,0.5051,greedy,False,0,ok,4,True,0.00015250000433297828,,,,iterations=4,

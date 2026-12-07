@@ -148,13 +148,17 @@ def line_chart_log(path, series, xlabel, ylabel, ylim, limit=None, w=1500, h=760
         for x, y in pts:
             if y is not None:
                 c.dot(X(x), Y(y), col)
-    legend(c, list(series), y=30)
+    if len(series) > 1:                 # a single series is named by the slide, not a legend
+        legend(c, list(series), y=30)
     c.save(path)
     return c
 
 
-def grouped_bars(path, groups, algos, value, ylabel, ymax, w=1500, h=700, fmt="{:.1f}"):
-    """groups: [(label, {algo: v or None})]; vertical bars from 0."""
+def grouped_bars(path, groups, algos, value, ylabel, ymax, w=1500, h=700, fmt="{:.1f}", err=None,
+                 dividers=(), panels=()):
+    """groups: [(label, {algo: v or None})]; vertical bars from 0.
+    err: optional [{algo: standard deviation}] in the order of groups, drawn as error bars.
+    dividers: group indexes before which a vertical separator is drawn."""
     c = Canvas(w, h, left=90, top=80 if len(algos) > 1 else 30)
     gw = (c.x1 - c.x0) / len(groups)
     bw = min(46, gw * 0.8 / len(algos) - 4)
@@ -177,8 +181,22 @@ def grouped_bars(path, groups, algos, value, ylabel, ymax, w=1500, h=700, fmt="{
             if v is None:
                 continue
             c.rect(bx, Y(max(v, ymax * 0.004)), bx + bw, c.y1, COLORS[a])
-            c.text(bx + bw / 2, Y(v) - 6, fmt.format(v), 18, INK, anchor="mb")
+            top = v
+            sd = err[gi].get(a) if err else None
+            if sd:
+                lo, hi = max(v - sd, 0), min(v + sd, ymax)
+                mx = bx + bw / 2
+                c.line([(mx, Y(lo)), (mx, Y(hi))], INK, 2)
+                c.line([(mx - 7, Y(hi)), (mx + 7, Y(hi))], INK, 2)
+                c.line([(mx - 7, Y(lo)), (mx + 7, Y(lo))], INK, 2)
+                top = hi
+            c.text(bx + bw / 2, Y(top) - 6, fmt.format(v), 18, INK, anchor="mb")
         c.text(gx, c.y1 + 14, glabel, 22, INK, anchor="ma")
+    for gi in dividers:
+        x = c.x0 + gi * gw
+        c.line([(x, c.y0 - 10), (x, c.y1 + 60)], INK2, 2)
+    for gi, lab in panels:                      # label at the top left of a panel
+        c.text(c.x0 + gi * gw + 14, c.y0 + 4, lab, 22, INK2, anchor="la", bold=True)
     c.line([(c.x0, c.y1), (c.x1, c.y1)], INK2, 1)
     if len(algos) > 1:
         legend(c, algos, y=30)

@@ -1,0 +1,11 @@
+instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
+E.1,50,500,0.19656,bruteforce,True,0,timeout,,False,60.000011500000255,5,optimal,,combinaisons_testees=20833751;k_atteint=3,
+E.1,50,500,0.19656,dynamicprogramming,True,0,timeout,,False,60.00004687500041,5,optimal,,,
+E.2,50,500,0.20052,bruteforce,True,0,timeout,,False,60.000014332996216,5,optimal,,combinaisons_testees=20833751;k_atteint=3,
+E.2,50,500,0.20052,dynamicprogramming,True,0,timeout,,False,60.00002333299926,5,optimal,,,
+E.3,50,500,0.2016,bruteforce,True,0,timeout,,False,60.00002362500527,5,optimal,,combinaisons_testees=20833751;k_atteint=3,
+E.3,50,500,0.2016,dynamicprogramming,True,0,timeout,,False,60.00007291699876,5,optimal,,,
+E.4,50,500,0.19808,bruteforce,True,0,timeout,,False,60.00001279100252,5,optimal,,combinaisons_testees=20833751;k_atteint=3,
+E.4,50,500,0.19808,dynamicprogramming,True,0,timeout,,False,60.000011041003745,5,optimal,,,
+E.5,50,500,0.20068,bruteforce,True,0,timeout,,False,60.00001600000542,5,optimal,,combinaisons_testees=20833751;k_atteint=3,
+E.5,50,500,0.20068,dynamicprogramming,True,0,timeout,,False,60.00001329099905,5,optimal,,,
