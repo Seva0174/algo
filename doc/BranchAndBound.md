@@ -2,7 +2,12 @@
 
 Author: Jughurta Mehenni.
 
-File: `setcover/algorithms/branch_and_bound.py` (name `bnb`). Run with `python3 -m setcover solve -a bnb E.1 --show`.
+File: `setcover/algorithms/branch_and_bound.py`, two names:
+
+- `bnb`: the basic version, which starts from all the subsets;
+- `bnb-greedy`: the same algorithm with the same bound, which starts from the greedy cover (§2.5).
+
+Run with `python3 -m setcover solve -a bnb E.1 --show` (or `-a bnb-greedy`).
 
 ## 1. The idea
 
@@ -65,6 +70,18 @@ marks are removed when the search goes back to the parent.
 `best` = all the subsets: it is always a cover (the instance is checked to be feasible), and
 the search improves it quickly. No greedy or other heuristic is needed.
 
+### 2.5 Variant `bnb-greedy`: start from the greedy cover
+
+`bnb-greedy` changes **only the starting cover**: `best` = the cover returned by greedy
+(`setcover/algorithms/greedy.py`) instead of all the subsets. Branching, bound and forbidding
+are exactly the same (in the code, the class only redefines `solution_initiale`).
+
+- Greedy is not always optimal, but its cover is **valid** and already small. The B&B only
+  needs a valid cover as a starting `best`: it is an upper bound, which the search improves if
+  it can. So the variant is still **exact**.
+- A smaller starting `best` makes the pruning rule `|chosen| + LB ≥ |best|` cut earlier.
+- With a time limit, the result is **never worse than greedy**.
+
 ## 3. Pseudocode
 
 ```
@@ -126,7 +143,7 @@ a cover twice, and cuts with the bound.
 One run per instance (the method is deterministic), time limit 60 s:
 
 ```
-python3 -m setcover bench -a bnb E STS9 STS15 STS27 STS45 STS81 CLR10 CYC6 CYC7 -t 60 -o results/bnb.csv
+python3 -m setcover bench -a bnb -a bnb-greedy -a greedy E STS9 STS15 STS27 STS45 STS81 CLR10 CYC6 CYC7 -t 60 -o results/bnb.csv
 ```
 
 Status `ok` means the optimum is **proven**; on `timeout` the cost is the best cover found
@@ -170,9 +187,28 @@ Random instances (3 seeds per point, time limit 20 s), compared with the other e
   STS81 (without proving it) and 30 on CLR10 (greedy 33, local search 32).
 - On **CYC** it is worse than greedy within 60 s (63 vs 60 on CYC6, 164 vs 148 on CYC7): it
   starts from "all subsets" and the depth-first search improves slowly on these large sparse
-  instances. Starting from the greedy cover would fix this (it would then never be worse than
-  greedy), at the cost of one more ingredient.
+  instances. `bnb-greedy` fixes this (see below).
 - Timings are measured in Python on one machine and are only indicative.
+
+### `bnb` vs `bnb-greedy` (time limit 60 s)
+
+| Instance | Greedy | `bnb` | `bnb-greedy` | Nodes `bnb` → `bnb-greedy` |
+|---|---|---|---|---|
+| E.1 – E.5 | 5, 5, 5, **6**, 5 | 5 (ok, 1.3 – 5 s) | 5 (ok, same times) | E.1: 15 361 → 11 031, others −0.5 % to −2 % |
+| STS9 – STS45 | 5, 9, 19, 33 | optimum (ok) | optimum (ok, same times) | STS45: 1 110 024 → 1 110 012 |
+| STS81 | 65 | 61 (timeout) | 61 (timeout) | |
+| CLR10 | 33 | 30 (timeout) | 30 (timeout) | |
+| CYC6 | 60 | 63 (timeout) | **60** (timeout) | |
+| CYC7 | 148 | 164 (timeout) | **148** (timeout) | |
+
+**Reading**:
+
+- When the search finishes, both versions give the same (proven) optimum in about the same
+  time: the basic version finds a good cover almost at once anyway, and most of the time is
+  spent proving that nothing smaller exists. The greedy start saves few nodes.
+- The difference is on the instances that hit the time limit: on CYC, `bnb-greedy` is never
+  worse than greedy (60 instead of 63, 148 instead of 164). Within 60 s it does not improve on
+  greedy there either: a better bound would be needed for that.
 
 ## 8. References
 

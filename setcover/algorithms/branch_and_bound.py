@@ -60,6 +60,7 @@ class BranchAndBound(Algorithm):
         self.univers = set(range(instance.n))
         self.meilleure = self.solution_initiale(instance, ctx)
         ctx.improve(self.meilleure)                  # renvoyée si le temps est écoulé
+        ctx.stats["t_meilleure"] = round(ctx.elapsed(), 4)   # quand la meilleure a été trouvée
         self.interdit = set()                        # sous-ensembles déjà essayés par un frère
         self.noeuds = 0
 
@@ -86,6 +87,7 @@ class BranchAndBound(Algorithm):
             if len(choisis) < len(self.meilleure):
                 self.meilleure = list(choisis)
                 self.ctx.improve(self.meilleure)
+                self.ctx.stats["t_meilleure"] = round(self.ctx.elapsed(), 4)
             return
 
         # 2. Borne : il faut encore au moins ceil(restants / gain_max) sous-ensembles
