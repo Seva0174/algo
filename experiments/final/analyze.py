@@ -1,4 +1,4 @@
-"""Tables and charts for the 5-minute talk (experiments/final + experiments/m4).
+"""Tables and charts for the 5-minute talk.
 
 Run from the repository root, after experiments/final/run.sh:
     python3 experiments/final/analyze.py
@@ -13,10 +13,9 @@ import statistics as st
 import sys
 from collections import defaultdict
 
-sys.path.insert(0, "experiments/m4")
+sys.path.insert(0, os.path.dirname(__file__))
 import charts  # noqa: E402
 
-M4 = "experiments/m4/raw"
 RAW = "experiments/final/raw"
 OUT = "experiments/final/charts"
 os.makedirs(OUT, exist_ok=True)
@@ -61,8 +60,8 @@ HEUR = ["greedy", "greedy-random", "sa", "local-search"]
 
 # ------------------------------------------------- part 3: exact methods, random instances
 series = {
-    "m": (load(f"{M4}/exp1_m_bruteforce.csv", f"{M4}/exp1_m_dynamicprogramming.csv",
-               f"{M4}/exp1_m_bnb.csv"), "m (number of subsets) · n = 12, density 0.15"),
+    "m": (load(f"{RAW}/series_m_bruteforce.csv", f"{RAW}/series_m_dynamicprogramming.csv",
+               f"{RAW}/series_m_bnb.csv"), "m (number of subsets) · n = 12, density 0.15"),
     "n": (load(f"{RAW}/series_n_*.csv"), "n (number of elements) · m = 30, density 0.15"),
     "p": (load(f"{RAW}/series_d_*.csv"), "density · n = 12, m = 24"),
 }
@@ -147,7 +146,7 @@ charts.grouped_bars(f"{OUT}/heur_random.png", groups, HEUR, None, " %", ymax, er
 
 # ------------------------------------------------- part 6: exact methods, benchmarks
 REF = {}
-rows2 = load(f"{M4}/exp2_*.csv")
+rows2 = load(f"{RAW}/heur_bench_*.csv")
 for r in rows2:
     REF[r["instance"]] = (int(r["known"]), r["known_status"], int(r["n"]), int(r["m"]),
                           float(r["density"]))
@@ -224,6 +223,22 @@ ymax = max(v + errs[i][a] for i, (_, vals) in enumerate(groups) for a, v in vals
 charts.grouped_bars(f"{OUT}/heur_bench.png", groups, HEUR, None, " %", ymax, err=errs, h=640,
                     dividers=[2],
                     panels=[(0, "PROVEN OPTIMUM"), (2, "BEST KNOWN (BKS)")])
+
+# ------------------------------------------------- part 6b: inside bnb (time to find vs to prove)
+rows = load(f"{RAW}/proof_bnb.csv")
+md.append("## Part 6 · bnb: time to find the best cover vs time to prove it (60 s)\n")
+out = []
+for r in rows:
+    t, tb = r["time_s"], r["stats_d"].get("t_meilleure")
+    share = (1 - tb / t) * 100 if t and tb is not None and t > 0 else None
+    out.append([r["instance"], r["algorithm"], r["status"], r["cost"],
+                f"{tb:.4f} s" if tb is not None else "", f"{t:.3f} s",
+                f"{share:.1f} %" if share is not None else "", int(r["stats_d"].get("noeuds", 0))])
+table(["instance", "algorithm", "status", "cost", "best found at", "total time",
+       "share of time spent proving", "nodes"], out)
+charts.split_bars(f"{OUT}/bnb_proof.png",
+                  [(r["instance"], r["stats_d"].get("t_meilleure", 0), r["time_s"]) for r in rows
+                   if r["algorithm"] == "bnb" and r["instance"] not in ("STS9", "STS15")])
 
 open("experiments/final/summary.md", "w").write("# Final campaign · summary\n\n" + "\n".join(md) + "\n")
 print("\n".join(md))

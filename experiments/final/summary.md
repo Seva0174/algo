@@ -157,3 +157,26 @@ Median time over the 26 instances:
 | sa | 0.911 s | 60.9 s |
 | local-search | 0.020 s | 60.0 s |
 
+## Part 6 · bnb: time to find the best cover vs time to prove it (60 s)
+
+| instance | algorithm | status | cost | best found at | total time | share of time spent proving | nodes |
+|---|---|---|---|---|---|---|---|
+| E.1 | bnb | ok | 5 | 0.3407 s | 1.741 s | 80.4 % | 15361 |
+| E.1 | bnb-greedy | ok | 5 | 0.0002 s | 1.367 s | 100.0 % | 11031 |
+| E.2 | bnb | ok | 5 | 0.0011 s | 6.685 s | 100.0 % | 57283 |
+| E.2 | bnb-greedy | ok | 5 | 0.0002 s | 6.268 s | 100.0 % | 57007 |
+| E.3 | bnb | ok | 5 | 0.0010 s | 4.706 s | 100.0 % | 46768 |
+| E.3 | bnb-greedy | ok | 5 | 0.0004 s | 4.734 s | 100.0 % | 46585 |
+| E.4 | bnb | ok | 5 | 1.1231 s | 4.000 s | 71.9 % | 41632 |
+| E.4 | bnb-greedy | ok | 5 | 1.0897 s | 4.006 s | 72.8 % | 41420 |
+| E.5 | bnb | ok | 5 | 0.0071 s | 2.874 s | 99.8 % | 26385 |
+| E.5 | bnb-greedy | ok | 5 | 0.0002 s | 2.645 s | 100.0 % | 25927 |
+| STS9 | bnb | ok | 5 | 0.0000 s | 0.000 s | 100.0 % | 31 |
+| STS9 | bnb-greedy | ok | 5 | 0.0000 s | 0.000 s | 100.0 % | 25 |
+| STS15 | bnb | ok | 9 | 0.0001 s | 0.001 s | 92.5 % | 307 |
+| STS15 | bnb-greedy | ok | 9 | 0.0000 s | 0.001 s | 100.0 % | 298 |
+| STS27 | bnb | ok | 18 | 0.0003 s | 0.140 s | 99.8 % | 19245 |
+| STS27 | bnb-greedy | ok | 18 | 0.0003 s | 0.143 s | 99.8 % | 19245 |
+| STS45 | bnb | ok | 30 | 5.1383 s | 18.321 s | 72.0 % | 1110024 |
+| STS45 | bnb-greedy | ok | 30 | 5.4085 s | 19.365 s | 72.1 % | 1110012 |
+
