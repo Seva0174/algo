@@ -10,7 +10,7 @@ Nous avons implémenté sept algorithmes, répartis en deux familles.
     \textbf{Heuristiques (approchés)} & \textbf{Exacts (optimum garanti)} \\
     \midrule
     Glouton & Force brute \\
-    Glouton aléatoire & Séparation et évaluation \\
+    Glouton aléatoire & Branch \& Bound \\
     Recherche locale & Programmation dynamique \\
     Recuit simulé & \\
     \bottomrule
@@ -252,12 +252,12 @@ de combinaisons de taille $k$ augmente très vite avec $m$. La force brute ne se
 que sur de très petites instances, et comme référence pour vérifier les autres méthodes
 exactes.
 
-\subsubsection{Séparation et évaluation (\emph{branch-and-bound})}
+\subsubsection{Branch \& Bound (séparation et évaluation)}
 \label{sec:bnb}
 
-La méthode de séparation et évaluation~\cite{landdoig1960} construit les couvertures
+Le Branch \& Bound~\cite{landdoig1960} construit les couvertures
 pas à pas dans un arbre de recherche : chaque nœud est une solution partielle, et
-chaque branche ajoute un sous-ensemble. Contrairement à la force brute, elle abandonne
+chaque branche ajoute un sous-ensemble. Contrairement à la force brute, il abandonne
 les branches dont on peut prouver qu'elles ne feront pas mieux que la meilleure
 solution déjà trouvée. Notre version repose sur trois règles.
 
@@ -348,7 +348,7 @@ la solution du glouton est prouvée.
       {branche coupée :\\la solution du glouton (3) est optimale};
     \node[font=\small] at (7.2, -6.1) {2 nœuds};
   \end{tikzpicture}
-  \caption{Séparation et évaluation sur l'exemple. Chaque nœud indique
+  \caption{Branch \& Bound sur l'exemple. Chaque nœud indique
     $f = g^* + h$ : sous-ensembles déjà choisis, plus le minimum qu'il faudra encore
     ajouter. À gauche, la meilleure solution connue au départ (tous les sous-ensembles,
     taille 5) est trop grande : $f$ ne l'atteint jamais et rien n'est coupé. À droite,
@@ -423,7 +423,7 @@ dans la table.
     Recuit simulé & approché & accepte parfois une moins bonne solution pour sortir des
       optimums locaux & température, refroidissement, graine \\
     Force brute & optimum & essaie les combinaisons par taille croissante & aucun \\
-    Séparation et évaluation & optimum & arbre de recherche, abandonne les branches
+    Branch \& Bound & optimum & arbre de recherche, abandonne les branches
       sans espoir ; variante qui part de la solution du glouton & aucun \\
     Programmation dynamique & optimum & mémorise le résultat de chaque situation
       (éléments couverts) & aucun \\

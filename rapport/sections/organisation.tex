@@ -1,7 +1,201 @@
+\clearpage
 \section{Organisation du projet}
 \label{sec:organisation}
 
+Cette section compare le planning que nous avions prévu à ce qui s'est réellement
+passé. Le planning prévisionnel est celui de notre description de groupe, déposée sur
+Moodle le 5~novembre. Pour suivre le planning réel, nous avons fait le point sur
+l'avancement à chaque fin de jalon prévue.
+
+% ---------------------------------------------------------------------------
 \subsection{Planning prévisionnel et planning réel}
-% Discuter les retards et leurs raisons.
+\label{sec:planning}
+
+\paragraph{Six jalons.}
+Nous avions découpé le projet en six jalons :
+\begin{itemize}
+  \item[--] M1, outils communs (6--12 nov.) : choix du langage, générateur
+    d'instances, lecture des benchmarks, interface commune ;
+  \item[--] M2, premiers algorithmes (13--26 nov.) : force brute, glouton,
+    programmation dynamique, Branch \& Bound, puis validation croisée des
+    méthodes exactes et premières expériences ;
+  \item[--] M3, méthodes avancées (27 nov.--6 déc.) : les trois algorithmes
+    supplémentaires, le protocole expérimental et les premiers essais sur les
+    benchmarks ;
+  \item[--] M4, campagne complète (7--10 déc.) ;
+  \item[--] M5, rapport et finalisation (11--15 déc.) ;
+  \item[--] M6, préparation de la soutenance (15--17 déc.).
+\end{itemize}
+La figure~\ref{fig:gantt} place les jalons prévus et réels sur le même calendrier,
+et le tableau~\ref{tab:planning} détaille chaque tâche : qui devait la faire, qui l'a
+faite, et quand elle a été terminée.
+
+% Diagramme de Gantt : 1 jour = 0,28 cm, jour 0 = 6 novembre.
+\newcommand{\jour}[1]{0.28*#1}
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      prevu/.style={fill=gray!35, draw=gray!70},
+      reel/.style={fill=blue!55, draw=blue!70!black},
+    ]
+    % Grille et dates
+    \foreach \d/\nom in {0/6 nov., 7/13 nov., 14/20 nov., 21/27 nov.,
+                         28/4 déc., 35/11 déc., 41/17 déc.} {
+      \draw[gray!30] ({\jour{\d}}, 0.6) -- ({\jour{\d}}, -5.6);
+      \node[font=\scriptsize, above] at ({\jour{\d}}, 0.6) {\nom};
+    }
+
+    % Une ligne par jalon : barre prévue (haut), barre réelle (bas)
+    \foreach \ligne/\nom in {0/M1 Outils, 1/M2 Premiers algos, 2/M3 Avancés,
+                             3/M4 Campagne, 4/M5 Rapport, 5/M6 Soutenance} {
+      \node[font=\small, anchor=east] at (-0.2, -\ligne) {\nom};
+    }
+    % Prévu
+    \foreach \ligne/\debut/\fin in {0/0/7, 1/7/21, 2/21/31, 3/31/35, 4/35/40, 5/39/42} {
+      \draw[prevu] ({\jour{\debut}}, -\ligne+0.05) rectangle ({\jour{\fin}}, -\ligne+0.32);
+    }
+    % Réel (terminé)
+    \foreach \ligne/\debut/\fin in {0/0/8, 1/8/29, 2/12/24, 3/15/16, 3/31/35, 4/31/40, 5/39/42} {
+      \draw[reel] ({\jour{\debut}}, -\ligne-0.05) rectangle ({\jour{\fin}}, -\ligne-0.32);
+    }
+
+    % Légende
+    \begin{scope}[shift={(0,-6.4)}, font=\scriptsize]
+      \draw[prevu] (0,0) rectangle (0.6,0.25);  \node[right] at (0.7,0.12) {prévu};
+      \draw[reel]  (2.6,0) rectangle (3.2,0.25); \node[right] at (3.3,0.12) {réalisé};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Planning prévu (gris) et réel (bleu) par jalon.}
+  \label{fig:gantt}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{>{\raggedright\arraybackslash}p{5.2cm}
+                  >{\raggedright\arraybackslash}p{2.0cm}
+                  >{\raggedright\arraybackslash}p{4.4cm}
+                  >{\raggedright\arraybackslash}p{2.6cm}}
+    \toprule
+    Tâche & Prévu pour & Réalisé par & Terminé le \\
+    \midrule
+    \multicolumn{4}{l}{\emph{M1 : Outils communs (prévu du 6 au 12 nov.)}} \\
+    Choix du langage                  & Groupe   & Groupe                       & 6 nov. \\
+    Générateur d'instances            & Cinque   & Cinque                       & 6 nov. \\
+    Lecture des benchmarks USCP       & Mehenni  & Mehenni et Cinque            & 13 nov. \\
+    Interface commune                 & Benkacem & Mehenni et Cinque            & 14 nov. \\
+    \midrule
+    \multicolumn{4}{l}{\emph{M2 : Premiers algorithmes (prévu du 13 au 26 nov.)}} \\
+    Force brute                       & Tan      & Tan                          & 13 nov. \\
+    Glouton                           & Cinque   & Cinque                       & 14 nov. \\
+    Programmation dynamique           & Tan      & Tan                          & 22 nov. \\
+    Branch \& Bound                   & Mehenni  & Mehenni                      & 3 déc. \\
+    Validation croisée (méthodes exactes) &Groupe & Cinque                     & 4 déc. \\
+    Premières expériences             & Groupe   & Cinque                       & 4 déc. \\
+    \midrule
+    \multicolumn{4}{l}{\emph{M3 : Méthodes avancées (prévu du 27 nov. au 6 déc.)}} \\
+    Glouton randomisé                 & Cinque   & Cinque                       & 18 nov. \\
+    Recuit simulé                     & Benkacem & Benkacem                     & 21 nov. \\
+    Recherche locale                  & Nakai    & Nakai                        & 29 nov. \\
+    Protocole expérimental fixé       & Groupe   & Groupe                       & 10 déc. \\
+    Premiers essais sur benchmarks    & Groupe   & Groupe                       & 10 déc. \\
+    \midrule
+    \multicolumn{4}{l}{\emph{M4 : Campagne complète (prévu du 7 au 10 déc.)}} \\
+    Exécutions sur instances générées & Cinque   & Mehenni                       & 10 déc. \\
+    Exécutions sur benchmarks USCP    & Mehenni  & Mehenni                      & 10 déc. \\
+    Graphiques avec barres d'erreur   & Benkacem & Benkacem                     & 21 nov. \\
+    \midrule
+    \multicolumn{4}{l}{\emph{M5 : Rapport (prévu du 11 au 15 déc.)}} \\
+    Une section par algorithme        & Chacun   & Chacun                      & 8 déc. \\
+    Introduction, protocole, résultats, analyse & Benkacem & Cinque et Mehenni           & 9--14 déc. \\
+    Planning réel, checklist, pourcentages & Cinque & Cinque                   & 14 déc. \\
+    Documentation du code, README     & Chacun   & Chacun                      & 6 nov.--10 déc. \\
+    Relecture croisée                 & Groupe   &  Groupe                         & 13 déc. \\
+    Archive et test de reproductibilité & Mehenni &     Mehenni                        & \textcolor{red}{à venir} \\
+    \midrule
+    \multicolumn{4}{l}{\emph{M6 : Soutenance (prévu du 15 au 17 déc.)}} \\
+    Plan et diaporama de la soutenance & Groupe   & Groupe                       & 15--17 déc. \\
+    Répétition                        & Groupe   & Groupe                       & 15--17 déc. \\
+    \bottomrule
+  \end{tabular}
+  \caption{Tâches prévues et réalisées. « Prévu pour » reprend la description de
+    groupe du 5~novembre ; les colonnes « Réalisé par » et « Terminé le » viennent de
+    nos points d'avancement.}
+  \label{tab:planning}
+\end{table}
+
+\paragraph{Ce qui a pris du retard.}
+\begin{itemize}
+  \item[--] M1 : un jour de retard. L'interface commune devait être faite par
+    Mohamed-Amine Benkacem ; c'est Jughurta Mehenni qui l'a écrite le 13~novembre.
+    Le même jour et le lendemain, Vsevolod Giovanni Cinque l'a reprise pour
+    corriger des bugs. Cette correction a décalé la fin de M1 au 14~novembre.
+  \item[--] M2 : une semaine de retard. Le Branch \& Bound était la
+    tâche la plus longue du planning (environ 10~jours). Il a été livré le
+    3~décembre, puis complété le 7~décembre (il part désormais de la solution du
+    glouton). Ce retard a retardé les expériences, et le
+    jalon s'est terminé le 4~décembre au lieu du 26~novembre.
+  \item[--] M3 : deux tâches reportées en M4. Le protocole fixé et les
+    premiers essais sur les benchmarks devaient porter sur les sept algorithmes. Le
+    septième, le Branch \& Bound, n'est arrivé que le 3~décembre. Pour
+    rattraper le retard de M2, nous avons fait ces deux tâches avec la campagne de
+    M4, qui s'est déroulée comme prévu du 7 au 10~décembre.
+\end{itemize}
+
+\paragraph{Ce qui a été fait en avance.}
+Plusieurs tâches ne dépendaient que du glouton et de l'interface commune. Les membres
+qui avaient fini leur partie les ont donc avancées : le glouton randomisé
+(18~novembre) et le recuit simulé (21~novembre) étaient prêts avant le début de M3,
+et le module d'analyse qui trace les graphiques (21~novembre) avant celui de M4.
+
+\paragraph{Organisation du travail.}
+Le code est partagé sur un dépôt GitHub commun. Chaque algorithme a été développé
+dans sa propre branche (par exemple \texttt{brute-force} ou \texttt{greedy\_algo})
+puis fusionné dans la branche principale.
+L'interface commune (section~\ref{sec:impl}) a facilité la répartition du travail :
+chaque membre n'écrit que la fonction \texttt{solve} de son algorithme, et le
+chronométrage, la vérification et l'écriture des résultats sont les mêmes pour tous.
+
+% ---------------------------------------------------------------------------
 \subsection{Répartition du travail}
-% Pourcentage de charge par membre (total = 100\,\%).
+\label{sec:repartition}
+
+Le tableau~\ref{tab:charge} donne la part de travail de chaque membre. Pour
+l'estimer, nous sommes partis des durées prévues dans le planning initial
+(tableau~\ref{tab:planning}) : chaque tâche compte pour son nombre de jours, attribué à
+la personne qui l'a réellement faite. Une tâche faite à deux est partagée en deux, et
+les tâches du groupe (choix du langage, protocole, premiers essais, sections et
+documentation de chacun, relecture, soutenance) sont partagées à parts égales entre les
+cinq membres. Les pourcentages sont arrondis à l'unité.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{l>{\raggedright\arraybackslash}p{7cm}r}
+    \toprule
+    Membre & Contributions principales & Part \\
+    \midrule
+    Vsevolod Giovanni Cinque &
+      -- Générateur\newline -- Lecture des benchmarks\newline -- Interface commune (avec Mehenni)\newline -- Glouton et glouton randomisé\newline -- Validation croisée et premières expériences\newline -- Rapport
+      & 33\,\% \\ \addlinespace
+    Jughurta Mehenni &
+      -- Lecture des benchmarks \newline -- Interface commune (avec Cinque)\newline -- Branch \& Bound\newline -- Campagne complète\newline -- Rapport et archive
+      & 32\,\% \\ \addlinespace
+    Jayden Tan &
+      -- Force brute\newline -- Programmation dynamique
+      & 15\,\% \\ \addlinespace
+    Mohamed-Amine Benkacem &
+      -- Recuit simulé\newline -- Module d'analyse et graphiques
+      & 12\,\% \\ \addlinespace
+    Yuhsaku Nakai &
+      -- Recherche locale
+      & 8\,\% \\ \addlinespace
+    \midrule
+    \multicolumn{2}{l}{Total} & 100\,\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Part de travail de chaque membre, estimée à partir des durées prévues des
+    tâches. Tous les membres ont aussi participé aux tâches du groupe : relecture,
+    documentation de leur code et soutenance.}
+  \label{tab:charge}
+\end{table}

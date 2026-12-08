@@ -39,8 +39,8 @@ toutes les instances aléatoires et les plus petites instances de référence, e
 petite pour que la campagne complète tienne en quelques heures
 \acompleter{durée totale réelle de la campagne}.
 
-Quand la limite est atteinte, l'exécution reçoit le statut \texttt{timeout}. La
-méthode de séparation et évaluation, le glouton aléatoire, la recherche locale et le recuit
+Quand la limite est atteinte, l'exécution reçoit le statut \texttt{timeout}. Le
+Branch \& Bound, le glouton aléatoire, la recherche locale et le recuit
 simulé enregistrent au fur et à mesure leur meilleure solution : en cas de
 dépassement, c'est elle qui est vérifiée et comptée, comme solution \emph{non prouvée
 optimale}. La force brute et la programmation dynamique ne trouvent une couverture
@@ -220,7 +220,7 @@ la section~\ref{sec:resultats}, les deux groupes d'instances sont donc toujours
 présentés séparément.
 
 \paragraph{Quels algorithmes sur quelles instances.}
-Les quatre heuristiques et la méthode de séparation et évaluation sont lancés sur les 26
+Les quatre heuristiques et le Branch \& Bound sont lancés sur les 26
 instances. La force brute et la programmation dynamique ne sont lancées que sur les
 instances où elles ont une chance de terminer
 \acompleter{liste exacte, par exemple STS9, STS15 et E} ; sur les autres, elles sont
