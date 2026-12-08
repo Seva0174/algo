@@ -228,3 +228,4 @@ def split_bars(path, rows, w=1500, h=640):
         c.text(x + 38, 30, lab, 22, INK, anchor="lm")
         x += 38 + font(22).getlength(lab) / S + 40
     c.save(path)
+
