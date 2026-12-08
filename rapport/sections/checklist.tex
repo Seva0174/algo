@@ -1,31 +1,78 @@
+\clearpage
 \section{Checklist du projet}
 \label{app:checklist}
 
-% Questions recopiées SANS modification depuis l'énoncé (p. 6).
-% Remplacer \todo par \oui ou \non et remplir les commentaires.
+% Questions recopiées SANS modification depuis le tableau de l'énoncé (p. 6,
+% « Project Completion Checklist »). Ne pas modifier la colonne Requirement.
 \newcommand{\oui}{\checkmark}
 \newcommand{\non}{$\times$}
 \newcommand{\todo}{?}
 
-\begin{longtable}{|c|p{7cm}|p{6cm}|}
+\begin{longtable}{|c|p{6.2cm}|>{\raggedright\arraybackslash}p{7cm}|}
 \hline
 \textbf{\checkmark/$\times$} & \textbf{Requirement} & \textbf{Comments/Observations} \\
 \hline
 \endhead
-\todo & Did you proofread your report? & \\ \hline
-\todo & Did you present the global objective of your work? & \\ \hline
-\todo & Did you present the principles of all the methods/algorithms used in your project? & \\ \hline
-\todo & Did you cite correctly the references to the methods/algorithms that are not from your own? & \\ \hline
-\todo & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? & \\ \hline
-\todo & Did you provide curves, numerical results and error bars when results are run multiple times? & \\ \hline
-\todo & Did you comment and interpret the different results presented? & \\ \hline
-\todo & Did you include all the data, code, installation and running instructions needed to reproduce the results? & \\ \hline
-\todo & Did you engineer the code of all the programs in a unified way to facilitate the addition of new methods/techniques and debugging? & \\ \hline
-\todo & Did you make sure that the results of different experiments and programs are comparable? & \\ \hline
-\todo & Did you comment sufficiently your code? & \\ \hline
-\todo & Did you add a thorough documentation on the code provided? & \\ \hline
-\todo & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? & \\ \hline
-\todo & Did you describe precisely in the report the algorithms that were not seen in class? & \\ \hline
-\todo & Did you provide the workload percentage between the members of the group in the report? & \\ \hline
-\todo & Did you send the work in time? & \\ \hline
+\oui & Did you proofread your report? &
+  Chaque section a été relue par un autre membre que son auteur (relecture croisée,
+  section~\ref{sec:planning}). \\ \hline
+\oui & Did you present the global objective of your work? &
+  Section~\ref{sec:intro} : le problème, l'exemple qui sert tout au long du rapport et
+  l'objectif du projet (comparer temps de calcul et qualité des solutions). \\ \hline
+\oui & Did you present the principles of all the methods/algorithms used in your project? &
+  Section~\ref{sec:algos} : les sept algorithmes, chacun appliqué au même exemple, et
+  un tableau récapitulatif. \\ \hline
+\oui & Did you cite correctly the references to the methods/algorithms that are not from your own? &
+  Glouton~\cite{cormen2009}, glouton randomisé (GRASP)~\cite{feo1995}, recherche
+  locale~\cite{aarts1997,hoos2004}, recuit simulé~\cite{kirkpatrick1983}, Branch \&
+  Bound~\cite{landdoig1960}, instances USCP~\cite{uscp_instances}. \\ \hline
+\oui & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? &
+  Section~\ref{sec:protocole} : machine, limite de temps de 60~s, paramètres des
+  instances générées, nombre de répétitions, graines et paramètres de chaque
+  algorithme, avec la raison de chaque choix.
+  \acompleter{remplir les valeurs encore marquées dans la section 4} \\ \hline
+\oui & Did you provide curves, numerical results and error bars when results are run multiple times? &
+  Section~\ref{sec:resultats}. Les barres d'erreur donnent l'écart-type sur les
+  exécutions répétées.
+  \acompleter{à cocher une fois la section 5 écrite} \\ \hline
+\oui & Did you comment and interpret the different results presented? &
+  Section~\ref{sec:analyse}.
+  \acompleter{à cocher une fois la section 6 écrite} \\ \hline
+\oui & Did you include all the data, code, installation and running instructions needed to reproduce the results? &
+  L'archive contient le code, les 26 instances USCP et les CSV des résultats. Python
+  3.9 ou plus suffit, sans bibliothèque externe (\texttt{README.md}). Les commandes
+  de la campagne sont en annexe~\ref{app:reproduction}.
+  \acompleter{écrire l'annexe B et copier les CSV de M4 dans un dossier suivi par
+  Git} \\ \hline
+\oui & Did you engineer the code of all the programs in a unified way to facilitate the addition of new methods/techniques and debugging? &
+  Section~\ref{sec:impl} : chaque algorithme est une classe qui hérite de
+  \texttt{Algorithm} et n'écrit que \texttt{solve}. Ajouter une méthode revient à
+  copier \texttt{example.py}. Le \texttt{runner} vérifie chaque solution, et 36 tests
+  unitaires comparent les méthodes exactes entre elles. \\ \hline
+\oui & Did you make sure that the results of different experiments and programs are comparable? &
+  Toutes les exécutions passent par le même \texttt{runner} : même chronomètre, même
+  limite de temps, même vérification, même calcul de l'écart, sur la même machine et
+  avec des graines fixées. Les instances \texttt{optimal} et \texttt{bks} sont
+  présentées séparément. \\ \hline
+\oui & Did you comment sufficiently your code? &
+  Chaque fichier commence par un commentaire qui explique son rôle, et les étapes des
+  algorithmes sont commentées (en français ou en anglais selon l'auteur). Le code reste
+  volontairement simple (bibliothèque standard, boucles explicites) pour que chaque
+  membre puisse l'expliquer. \\ \hline
+\oui & Did you add a thorough documentation on the code provided? &
+  \texttt{README.md} (installation et commandes), \texttt{DOCUMENTATION.md}
+  (architecture du code) et une note par algorithme dans \texttt{doc/}. \\ \hline
+\oui & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? &
+  Section~\ref{sec:planning} : planning prévu et réel (figure~\ref{fig:gantt},
+  tableau~\ref{tab:planning}), causes des retards et organisation du
+  travail. \\ \hline
+\oui & Did you describe precisely in the report the algorithms that were not seen in class? &
+  Glouton randomisé (section~\ref{sec:greedy-random}), recherche locale
+  (section~\ref{sec:local-search}) et recuit simulé (section~\ref{sec:sa}) : principe,
+  paramètres et déroulement sur l'exemple. \\ \hline
+\oui & Did you provide the workload percentage between the members of the group in the report? &
+  Section~\ref{sec:repartition}, tableau~\ref{tab:charge}. \\ \hline
+\todo & Did you send the work in time? &
+  \acompleter{date et heure du dépôt sur Moodle (limite : mardi 15 décembre,
+  22\,h)} \\ \hline
 \end{longtable}

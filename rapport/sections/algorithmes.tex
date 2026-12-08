@@ -152,8 +152,8 @@ glouton classique.
 \subsubsection{Recherche locale}
 \label{sec:local-search}
 
-La recherche locale part d'une solution complète, celle du glouton, et essaie de
-l'améliorer par petites modifications. Une \emph{solution voisine} s'obtient en retirant
+La recherche locale~\cite{aarts1997,hoos2004} part d'une solution complète, celle du
+glouton, et essaie de l'améliorer par petites modifications. Une \emph{solution voisine} s'obtient en retirant
 un sous-ensemble de la solution, puis en la réparant avec le glouton : on ajoute le
 sous-ensemble de plus grand gain jusqu'à ce que tout soit de nouveau couvert. À chaque
 tour, l'algorithme construit tous les voisins (un par sous-ensemble retiré) et se
