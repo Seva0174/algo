@@ -16,11 +16,27 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{float}
 \usepackage{longtable}
 % \usepackage{algorithm}      % pseudo-code : installer texlive-science (paquet "algorithms")
 % \usepackage{algpseudocode}
 \usepackage{xcolor}
+\usepackage{dirtree}   % arborescence des dossiers
+\usepackage{listings}  % extraits de code
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!60!black},
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=1em,
+  framexleftmargin=1em
+}
 \usepackage{hyperref}
 
 \graphicspath{{figures/}}
