@@ -1,10 +1,312 @@
+\clearpage
 \section{Protocole expérimental}
 \label{sec:protocole}
 
-% Machine, langage, limite de temps, répétitions, graines.
-% Justifier le choix des paramètres.
+Nous étudions deux choses pour chaque algorithme : son \emph{temps de calcul} et la
+\emph{qualité} de sa solution, c'est-à-dire le nombre de sous-ensembles qu'elle utilise.
+Nous les mesurons sur deux types d'instances :
+\begin{itemize}
+  \item[--] des \emph{instances aléatoires}, que nous fabriquons nous-mêmes : nous
+    choisissons chaque paramètre, ce qui permet de voir l'effet de chacun séparément ;
+  \item[--] des \emph{instances de référence} (\emph{benchmarks}), imposées par le
+    sujet. Elles sont plus grandes, et leurs meilleures valeurs connues sont publiées,
+    ce qui permet de situer nos résultats.
+\end{itemize}
+Les résultats eux-mêmes sont dans la section~\ref{sec:resultats}.
 
-\subsection{Générateur aléatoire}
-\subsection{Instances de benchmark}
-% Séparer les instances à optimum connu de celles à BKS seulement.
+% ---------------------------------------------------------------------------
+\subsection{Conditions d'exécution}
+\label{sec:conditions}
+
+\paragraph{Machine.}
+Toutes les expériences ont été lancées sur la même machine :
+\acompleter{processeur, mémoire, système d'exploitation, version de Python}.
+Les algorithmes tournent un par un, sur un seul cœur, sans autre calcul lourd en
+parallèle, pour que les temps mesurés ne soient pas perturbés.
+
+\paragraph{Mêmes règles pour tous.}
+Comme expliqué en section~\ref{sec:fiabilite}, chaque exécution passe par le même
+\texttt{runner} : même chronomètre, même vérification de la solution, même calcul
+de l'écart. Les écarts de temps entre deux algorithmes viennent donc des algorithmes
+eux-mêmes. Les valeurs absolues dépendent du langage (Python) et de la machine ; ce
+qui compte est le rapport entre deux algorithmes et la façon dont le temps augmente
+avec la taille de l'instance.
+
+\paragraph{Limite de temps.}
+Chaque exécution est limitée à 60~secondes, la même limite pour les sept
+méthodes. Cette valeur est assez grande pour que les méthodes exactes résolvent
+toutes les instances aléatoires et les plus petites instances de référence, et assez
+petite pour que la campagne complète tienne en quelques heures
+\acompleter{durée totale réelle de la campagne}.
+
+Quand la limite est atteinte, l'exécution reçoit le statut \texttt{timeout}. La
+méthode de séparation et évaluation, le glouton aléatoire, la recherche locale et le recuit
+simulé enregistrent au fur et à mesure leur meilleure solution : en cas de
+dépassement, c'est elle qui est vérifiée et comptée, comme solution \emph{non prouvée
+optimale}. La force brute et la programmation dynamique ne trouvent une couverture
+qu'à la fin de leur recherche : un dépassement ne donne alors aucune solution, et
+seul le temps est compté.
+
+% ---------------------------------------------------------------------------
+\subsection{Instances aléatoires}
+\label{sec:aleatoires}
+
+\paragraph{Le générateur.}
+Le générateur (module \texttt{generator}) suit le modèle proposé par le sujet. Il
+prend trois paramètres : le nombre d'éléments $n$, le nombre de sous-ensembles $m$ et
+la \emph{densité} $p$, une probabilité entre 0 et 1. Pour chaque sous-ensemble et
+chaque élément, il tire au hasard si l'élément appartient au sous-ensemble, avec la
+probabilité $p$. Avec $p = 0{,}2$, un sous-ensemble contient donc en moyenne un
+cinquième des éléments.
+
+La figure~\ref{fig:densite} montre ce tableau pour l'instance de la
+figure~\ref{fig:exemple} : 11 cases cochées sur 30, soit une densité d'environ 0,37.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      case/.style={draw=gray!60, minimum size=0.6cm, inner sep=0pt},
+      pleine/.style={case, fill=blue!45}]
+    % en-têtes des colonnes (sous-ensembles)
+    \foreach \j in {1,...,5} {
+      \node at (\j*0.6, 0.6) {\small $S_{\j}$};
+    }
+    % en-têtes des lignes (éléments)
+    \foreach \e in {1,...,6} {
+      \node at (0, -\e*0.6+0.6) {\small \e};
+    }
+    % cases vides
+    \foreach \j in {1,...,5} {
+      \foreach \e in {1,...,6} {
+        \node[case] at (\j*0.6, -\e*0.6+0.6) {};
+      }
+    }
+    % cases pleines : S1={1,2,3}, S2={4,5}, S3={3,6}, S4={2,5}, S5={5,6}
+    \foreach \j/\e in {1/1, 1/2, 1/3, 2/4, 2/5, 3/3, 3/6, 4/2, 4/5, 5/5, 5/6} {
+      \node[pleine] at (\j*0.6, -\e*0.6+0.6) {};
+    }
+    \node[anchor=west, align=left, font=\small] at (3.8, -1.5)
+      {une ligne = un élément\\
+       une colonne = un sous-ensemble\\
+       case pleine = l'élément est dans le sous-ensemble\\[4pt]
+       densité = cases pleines / cases = 11 / 30};
+  \end{tikzpicture}
+  \caption{L'instance de la figure~\ref{fig:exemple} vue comme un tableau. Le
+    générateur remplit chaque case au hasard avec la probabilité $p$.}
+  \label{fig:densite}
+\end{figure}
+
+Après ce tirage, le générateur fait une \emph{réparation} : un élément qui n'est dans
+aucun sous-ensemble est ajouté à un sous-ensemble choisi au hasard, et un sous-ensemble
+vide reçoit un élément au hasard. Une couverture existe donc toujours. Quand $p$ est
+très petit, cette réparation ajoute quelques cases : la densité réelle est alors un peu
+plus grande que $p$, et c'est la densité réelle que nous indiquons.
+
+Le générateur utilise sa propre graine : avec les mêmes paramètres et la même graine,
+il produit toujours la même instance. N'importe qui peut donc régénérer exactement nos
+instances (annexe~\ref{app:reproduction}).
+
+\paragraph{Trois séries, un paramètre à la fois.}
+Nous faisons varier un seul paramètre par série, les deux autres restant fixes
+(tableau~\ref{tab:series}). Ainsi, quand le temps change le long d'une série, il n'y a
+qu'une cause possible.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{c>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{4.6cm}}
+    \toprule
+    \textbf{Série} & \textbf{Paramètre qui varie} & \textbf{Paramètres fixes}
+      & \textbf{Question étudiée} \\
+    \midrule
+    A & $m$ = 10, 12, \dots, 22 & $n = 15$, $p = 0{,}2$
+      & effet du nombre de sous-ensembles \\
+    B & $n$ = 6, 8, \dots, 18 & $m = 12$, $p = 0{,}25$
+      & effet du nombre d'éléments \\
+    C & $p$ = 0,3 ; 0,25 ; 0,2 ; 0,15 ; 0,12 ; 0,1 ; 0,08 & $n = 12$, $m = 24$
+      & effet de la densité \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les trois séries d'instances aléatoires.}
+  \label{tab:series}
+\end{table}
+\acompleter{confirmer que la série C a bien été lancée avec ces valeurs}
+
+\paragraph{Pourquoi ces tailles.}
+Les instances sont petites, pour deux raisons :
+\begin{itemize}
+  \item[--] les trois méthodes exactes doivent toutes terminer en moins de 60~secondes.
+    L'optimum de chaque instance est alors connu avec certitude, et l'écart des
+    heuristiques est un \emph{vrai} écart à l'optimum ;
+  \item[--] elles restent assez grandes pour que le temps des méthodes exactes
+    augmente nettement d'un point à l'autre. Le tableau~\ref{tab:explosion} montre
+    qu'au-delà de quelques dizaines de sous-ensembles, le nombre de combinaisons devient
+    impossible à parcourir.
+\end{itemize}
+La série C est construite pour faire varier la \emph{taille de l'optimum} : quand $p$
+baisse, les sous-ensembles sont plus petits et il en faut davantage pour tout couvrir.
+Elle permet de voir si une méthode est sensible à la taille de l'optimum plutôt qu'à
+$n$ ou à $m$.
+
+\paragraph{Plusieurs instances par point.}
+Une seule instance tirée au hasard peut être, par chance, particulièrement facile ou
+difficile. Pour chaque point d'une série, nous générons donc
+\acompleter{3 ou 5} instances (graines 0 à \acompleter{2 ou 4}) et nous présentons la
+moyenne et l'écart-type des mesures.
+
+% ---------------------------------------------------------------------------
+\subsection{Instances de référence}
+\label{sec:benchmarks}
+
+\paragraph{Origine.}
+Les instances de référence viennent du dépôt USCP indiqué par le
+sujet~\cite{uscp_instances}. Nous n'utilisons que les instances \emph{unicost}, où tous
+les sous-ensembles ont le même coût. Nous évaluons les quatre familles disponibles,
+soit 26 instances (tableau~\ref{tab:benchmarks}) :
+\begin{itemize}
+  \item[--] \textbf{E} : 5 instances de même taille (50 éléments, 500 sous-ensembles),
+    de densité proche de 20\,\%, comme nos instances aléatoires ;
+  \item[--] \textbf{CLR} : 4 instances de densité constante (environ 12\,\%), dont la
+    taille augmente ;
+  \item[--] \textbf{CYC} : 6 instances qui deviennent à la fois très grandes et très
+    creuses (moins de 1\,\% de densité à partir de CYC7) ;
+  \item[--] \textbf{STS} : 11 instances issues des systèmes triples de Steiner
+    (dossier \texttt{steiner-triple-\allowbreak covering} du dépôt). Dans chacune, tout élément est
+    contenu dans exactement 3 sous-ensembles (vérifié par notre programme). Elles
+    vont de 12 à presque 800\,000 éléments.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{lcrrrcc}
+    \toprule
+    \textbf{Famille} & \textbf{Instances} & \textbf{$n$} & \textbf{$m$}
+      & \textbf{Densité} & \textbf{Optimum} & \textbf{BKS} \\
+    \midrule
+    E   & E.1 -- E.5      & 50              & 500             & 19,7 -- 20,2\,\% & 5 & 0 \\
+    CLR & CLR10 -- CLR13  & 511 -- 4\,095   & 210 -- 715      & 12,3 -- 12,5\,\% & 0 & 4 \\
+    CYC & CYC6 -- CYC11   & 240 -- 28\,160  & 192 -- 11\,264  & 0,04 -- 2,1\,\%  & 0 & 6 \\
+    STS & STS9 -- STS2187 & 12 -- 796\,797  & 9 -- 2\,187     & 0,14 -- 33\,\%   & 7 & 4 \\
+    \midrule
+    \textbf{Total} & 26 & & & & \textbf{12} & \textbf{14} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les 26 instances de référence évaluées. $n$, $m$ et la densité sont
+    calculés par notre programme à partir des fichiers. Les deux dernières colonnes
+    comptent les instances dont l'optimum est prouvé et celles dont on ne connaît que
+    la meilleure solution (BKS). Pour STS, l'optimum est prouvé de STS9 à STS243.}
+  \label{tab:benchmarks}
+\end{table}
+
+\paragraph{Optimum prouvé ou meilleure solution connue.}
+Le sujet demande de bien séparer deux cas. Pour chaque instance, nous gardons une
+valeur de référence avec son statut :
+\begin{itemize}
+  \item[--] \texttt{optimal} : l'optimum est \emph{prouvé}. C'est le cas des E.1 à E.5,
+    dont les optimums sont donnés dans l'article d'origine selon la documentation
+    d'OR-Library, et des STS9 à STS243, selon la documentation du dépôt ;
+  \item[--] \texttt{bks} (\emph{best known solution}) : c'est seulement la plus petite
+    couverture trouvée jusqu'ici. Personne n'a prouvé qu'il n'en existe pas de plus
+    petite. C'est le cas des CLR, des CYC, et des STS405 à STS2187.
+\end{itemize}
+Les valeurs viennent des tables du solveur associé au dépôt~\cite{uscp_instances} ;
+les sources exactes sont données dans le fichier \texttt{setcover/benchmarks.py}.
+
+Les deux statuts ne se lisent pas de la même façon. Sur une instance
+\texttt{optimal}, un écart de 0\,\% veut dire que l'algorithme a trouvé l'optimum. Sur
+une instance \texttt{bks}, il veut seulement dire qu'il fait aussi bien que les
+meilleurs résultats publiés ; un écart négatif voudrait dire qu'il fait mieux. Dans
+la section~\ref{sec:resultats}, les deux groupes d'instances sont donc toujours
+présentés séparément.
+
+\paragraph{Quels algorithmes sur quelles instances.}
+Les quatre heuristiques et la méthode de séparation et évaluation sont lancés sur les 26
+instances. La force brute et la programmation dynamique ne sont lancées que sur les
+instances où elles ont une chance de terminer
+\acompleter{liste exacte, par exemple STS9, STS15 et E} ; sur les autres, elles sont
+comptées comme \texttt{timeout}. Le tableau~\ref{tab:explosion} montre en effet que,
+dès quelques centaines de sous-ensembles, le nombre de combinaisons à essayer dépasse
+de très loin ce que l'on peut parcourir en 60~secondes.
+
+% ---------------------------------------------------------------------------
+\subsection{Répétitions et paramètres des algorithmes}
+\label{sec:repetitions}
+
+\paragraph{Algorithmes déterministes.}
+Le glouton, la recherche locale et les trois méthodes exactes n'utilisent pas le
+hasard : sur une instance donnée, ils rendent toujours la même solution. Nous les
+lançons \acompleter{1 ou 3} fois par instance.
+
+\paragraph{Algorithmes aléatoires.}
+Le glouton aléatoire et le recuit simulé peuvent rendre une solution différente à
+chaque exécution. Nous les lançons 10 fois par instance, avec les graines 0 à
+9, et nous indiquons la moyenne et l'écart-type de la taille trouvée et du temps.
+Ces écarts-types sont les barres d'erreur des graphiques de la
+section~\ref{sec:resultats}. Les graines étant fixées, ces 10 exécutions peuvent être
+reproduites à l'identique.
+
+\paragraph{Paramètres.}
+Le tableau~\ref{tab:parametres} rassemble les paramètres des algorithmes. Nous gardons
+les mêmes valeurs pour toutes les instances : aucune méthode n'est réglée
+instance par instance, ce qui fausserait la comparaison.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}p{6.5cm}}
+    \toprule
+    \textbf{Algorithme} & \textbf{Paramètre et valeur} & \textbf{Rôle} \\
+    \midrule
+    Glouton aléatoire & $\alpha = 0{,}3$
+      & part de hasard : un sous-ensemble est candidat si son gain atteint au moins
+        70\,\% du meilleur gain (section~\ref{sec:greedy-random}) \\
+    \addlinespace
+    Recuit simulé & température de départ : moitié de la taille de la solution
+      gloutonne (au moins 1)
+      & au début, accepter souvent une solution plus grande, pour sortir de la
+        solution gloutonne \\
+    & multiplication par 0,995 à chaque itération
+      & refroidissement lent : beaucoup d'itérations avant de devenir exigeant \\
+    & arrêt sous 0,05 & à cette température, une solution plus grande n'est
+      presque plus jamais acceptée \\
+    & mouvements : retrait 55\,\%, ajout 30\,\%, échange 15\,\%
+      & probabilité de chaque type de modification tentée à une itération
+        (section~\ref{sec:sa}) \\
+    \addlinespace
+    Recherche locale & aucun & part de la solution gloutonne et s'arrête d'elle-même
+      quand aucun voisin n'est meilleur \\
+    \addlinespace
+    Glouton, méthodes exactes & aucun & --- \\
+    \bottomrule
+  \end{tabular}
+  \caption{Paramètres des algorithmes, identiques pour toutes les instances. Les
+    valeurs sont celles du code (dossier \texttt{setcover/algorithms/}).}
+  \label{tab:parametres}
+\end{table}
+\acompleter{indiquer si ces valeurs ont été choisies après des essais, et lesquels}
+
+% ---------------------------------------------------------------------------
 \subsection{Mesures}
+\label{sec:mesures}
+
+Chaque exécution produit une ligne dans un fichier CSV. Les mesures utilisées dans la
+suite sont :
+\begin{itemize}
+  \item[--] le temps, en secondes, mesuré par le \texttt{runner} autour de
+    l'appel à l'algorithme. La lecture du fichier de l'instance n'est pas comptée ;
+  \item[--] la taille de la couverture rendue, après vérification
+    (section~\ref{sec:fiabilite}) ;
+  \item[--] l'écart à la valeur de référence, en pourcentage. Par exemple, sur
+    l'instance de la figure~\ref{fig:exemple}, dont l'optimum vaut 3, une couverture de
+    taille 4 a un écart de $(4 - 3) / 3$, soit $+33\,\%$. Sur les instances aléatoires,
+    la référence est l'optimum calculé par les méthodes exactes ;
+  \item[--] le statut : \texttt{ok}, \texttt{timeout} (limite de 60~secondes
+    atteinte) ou \texttt{infeasible} (solution qui ne couvre pas tout ; ce cas ne s'est
+    jamais produit \acompleter{vérifier dans les CSV finaux}).
+\end{itemize}
+
+Les résultats sont résumés avec la commande \texttt{python3 -m setcover analyze}, qui
+calcule moyennes et écarts-types et trace les graphiques avec leurs barres d'erreur.
+Les temps varient de la microseconde à la minute : ils sont donc tracés en échelle
+logarithmique, où chaque graduation correspond à un temps multiplié par 10. Les
+commandes exactes pour relancer toute la campagne sont données en
+annexe~\ref{app:reproduction}.
