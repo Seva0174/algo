@@ -1,13 +1,434 @@
 \section{Algorithmes}
 \label{sec:algos}
 
-% Pour chaque méthode : principe, propriétés (exacte ou heuristique,
-% complexité, garanties), membre du groupe qui l'a codée.
-% Décrire précisément les méthodes non vues en cours et citer les références.
+Nous avons implémenté sept algorithmes, répartis en deux familles.
 
-\subsection{Force brute}
-\subsection{Branch-and-Bound}
-\subsection{Glouton et variantes}
-\subsection{Programmation dynamique}
-\subsection{Autre méthode exacte}
-\subsection{Métaheuristique}
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Heuristiques (approchés)} & \textbf{Exacts (optimum garanti)} \\
+    \midrule
+    Glouton & Force brute \\
+    Glouton aléatoire & Séparation et évaluation \\
+    Recherche locale & Programmation dynamique \\
+    Recuit simulé & \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les sept algorithmes implémentés, selon leur famille.}
+  \label{tab:familles}
+\end{table}
+
+\begin{itemize}
+  \item[--] Les \emph{méthodes approchées} (ou heuristiques) trouvent très
+  vite une bonne couverture, sans garantie qu'elle soit la plus petite.
+  \item[--] Les \emph{méthodes exactes} garantissent l'optimum, mais deviennent très
+  lentes quand l'instance grandit. La force brute essaie toutes les combinaisons ; les
+  deux autres cherchent à en éviter une partie.
+\end{itemize}
+
+Pour illustrer chaque méthode, nous reprenons l'instance de la figure~\ref{fig:exemple} :
+six éléments, $S_1 = \{1, 2, 3\}$, $S_2 = \{4, 5\}$, $S_3 = \{3, 6\}$,
+$S_4 = \{2, 5\}$, $S_5 = \{5, 6\}$, et un optimum égal à~3.
+
+\subsection{Algorithmes heuristiques}
+\label{sec:heuristiques}
+
+\subsubsection{Glouton}
+\label{sec:greedy}
+
+Un algorithme glouton fait toujours le choix qui semble le meilleur \emph{sur le
+moment} : c'est un \emph{choix localement optimal}~\cite[chapitre~16]{cormen2009}. Il
+espère ainsi arriver à la meilleure solution globale, mais ce n'est pas garanti en
+général. Son grand avantage est d'être très rapide, car il ne revient jamais sur un
+choix déjà fait.
+
+Pour la couverture d'ensembles, le choix localement optimal est le sous-ensemble qui
+couvre le plus d'éléments \emph{encore non couverts}~\cite[section~35.3]{cormen2009}.
+Ce nombre est appelé le \emph{gain} du sous-ensemble. Tant qu'il reste des éléments non
+couverts, l'algorithme prend le sous-ensemble de plus grand gain. En cas d'égalité, notre version prend
+le sous-ensemble de plus petit numéro, ce qui rend le résultat reproductible.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{cccccccl}
+    \toprule
+    \textbf{Étape} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Choix} & \textbf{Reste à couvrir} \\
+    \midrule
+    1 & \textbf{3} & 2 & 2 & 2 & 2 & $S_1$ & 4, 5, 6 \\
+    2 & -- & \textbf{2} & 1 & 1 & 2 & $S_2$ (égalité avec $S_5$) & 6 \\
+    3 & -- & -- & \textbf{1} & 0 & 1 & $S_3$ (égalité avec $S_5$) & rien \\
+    \bottomrule
+  \end{tabular}
+  \caption{Gain de chaque sous-ensemble à chaque étape du glouton sur l'exemple.}
+  \label{tab:greedy}
+\end{table}
+
+Sur cet exemple, le glouton trouve une couverture de taille~3,
+qui est optimale. Ce n'est pas toujours le cas : Cormen \emph{et al.} donnent une
+instance où l'optimum vaut 3 et où le glouton en prend 4~\cite[figure~35.3]{cormen2009}.
+La taille trouvée reste cependant garantie : elle ne dépasse pas l'optimum multiplié
+par un facteur qui grandit très lentement (comme le logarithme de la taille du plus grand
+sous-ensemble)~\cite[théorème~35.4]{cormen2009}.
+
+Pour aller vite, les gains ne sont pas recalculés à chaque étape. Quand un élément
+devient couvert, chaque sous-ensemble qui le contient perd 1 de gain. Le glouton est la
+méthode la plus rapide : il ne met que quelques secondes sur nos plus grandes
+instances (section~\ref{sec:resultats}).
+
+\subsubsection{Glouton aléatoire}
+\label{sec:greedy-random}
+
+Le glouton renvoie toujours la même solution. Le glouton aléatoire, inspiré de la
+méthode GRASP~\cite{feo1995}, introduit du hasard pour obtenir des solutions
+différentes : au lieu de prendre le sous-ensemble de gain maximal, il tire au hasard
+parmi ceux dont le gain est \emph{proche} du maximum.
+
+Pour cela, à chaque étape, l'algorithme calcule d'abord le gain maximal. Il garde
+ensuite comme candidats tous les sous-ensembles dont le gain est compris entre deux
+bornes :
+\[
+  (1 - \alpha) \times \text{gain maximal} \;\leq\; \text{gain} \;\leq\; \text{gain maximal},
+\]
+où $\alpha$ est un paramètre compris entre 0 et 1. Enfin, il tire \emph{au hasard} un
+de ces candidats, chacun avec la même chance, et l'ajoute à la couverture.
+
+Le paramètre $\alpha$ règle la part de hasard :
+\begin{itemize}
+  \item[--] avec $\alpha = 0$, seuls les sous-ensembles de gain maximal sont candidats :
+    c'est le glouton classique, avec des égalités départagées au hasard ;
+  \item[--] avec $\alpha = 1$, tout sous-ensemble utile (de gain non nul) est candidat :
+    le choix est complètement aléatoire.
+\end{itemize}
+Nous utilisons $\alpha = 0{,}3$ par défaut : un sous-ensemble est candidat si son gain
+atteint 70\,\% du gain maximal. Le hasard passe par un générateur initialisé avec une
+graine : avec la même graine, une exécution est reproduite à l'identique. Pour faire
+tourner l'algorithme $N$ fois, il suffit donc de le lancer avec $N$ graines différentes.
+
+\begin{table}[H]
+  \centering
+  \small
+  \textbf{Essai 1 (graine 0): couverture $\{S_4, S_5, S_1, S_2\}$, taille 4}\\[3pt]
+  \begin{tabular}{ccccccccl}
+    \toprule
+    \textbf{Étape} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Borne basse} & \textbf{Candidats}
+      & \textbf{Tiré au hasard} \\
+    \midrule
+    1 & 3 & 2 & 2 & \textbf{2} & 2 & $0{,}5 \times 3 = 1{,}5$ & $S_1, S_2, S_3, S_4, S_5$ & $S_4$ \\
+    2 & 2 & 1 & 2 & -- & \textbf{1} & $0{,}5 \times 2 = 1$ & $S_1, S_2, S_3, S_5$ & $S_5$ \\
+    3 & \textbf{2} & 1 & 1 & -- & -- & $0{,}5 \times 2 = 1$ & $S_1, S_2, S_3$ & $S_1$ \\
+    4 & -- & \textbf{1} & 0 & -- & -- & $0{,}5 \times 1 = 0{,}5$ & $S_2$ & $S_2$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6cm}
+
+  \textbf{Essai 2 (graine 1): couverture $\{S_2, S_1, S_5\}$, taille 3}\\[3pt]
+  \begin{tabular}{ccccccccl}
+    \toprule
+    \textbf{Étape} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Borne basse} & \textbf{Candidats}
+      & \textbf{Tiré au hasard} \\
+    \midrule
+    1 & 3 & \textbf{2} & 2 & 2 & 2 & $0{,}5 \times 3 = 1{,}5$ & $S_1, S_2, S_3, S_4, S_5$ & $S_2$ \\
+    2 & \textbf{3} & -- & 2 & 1 & 1 & $0{,}5 \times 3 = 1{,}5$ & $S_1, S_3$ & $S_1$ \\
+    3 & -- & -- & 1 & 0 & \textbf{1} & $0{,}5 \times 1 = 0{,}5$ & $S_3, S_5$ & $S_5$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Deux essais du glouton aléatoire sur l'exemple avec $\alpha = 0{,}5$. Les
+    colonnes $S_1$ à $S_5$ donnent les gains ; celui du sous-ensemble tiré est en gras.}
+  \label{tab:greedy-random}
+\end{table}
+
+Le tableau~\ref{tab:greedy-random} montre deux essais sur l'exemple avec
+$\alpha = 0{,}5$, une valeur plus grande que par défaut pour que le hasard joue
+davantage. Le premier essai tire $S_4$ dès la première étape et finit avec
+4 sous-ensembles ; le second trouve une couverture optimale de taille~3.
+
+Faire plusieurs essais et garder la meilleure couverture augmente donc les chances de
+trouver une bonne solution, voire l'optimum. En contrepartie, le temps de calcul est
+multiplié par le nombre d'essais, et rien ne garantit qu'un essai fera mieux que le
+glouton classique.
+
+\subsubsection{Recherche locale}
+\label{sec:local-search}
+
+La recherche locale part d'une solution complète, celle du glouton, et essaie de
+l'améliorer par petites modifications. Une \emph{solution voisine} s'obtient en retirant
+un sous-ensemble de la solution, puis en la réparant avec le glouton : on ajoute le
+sous-ensemble de plus grand gain jusqu'à ce que tout soit de nouveau couvert. À chaque
+tour, l'algorithme construit tous les voisins (un par sous-ensemble retiré) et se
+déplace vers le plus petit, seulement s'il est strictement plus petit que la solution
+actuelle. Il s'arrête quand aucun voisin n'est meilleur : la solution est alors un
+\emph{optimum local}, qui n'est pas forcément l'optimum.
+
+Un voisin a un sous-ensemble de moins avant réparation. Il n'est donc strictement plus
+petit que si la réparation n'ajoute rien, c'est-à-dire si le sous-ensemble retiré était
+\emph{redondant} : tous ses éléments étaient déjà couverts par les autres. En pratique,
+notre recherche locale retire donc un à un les sous-ensembles redondants de la solution
+gloutonne. L'algorithme n'utilise pas de hasard. Sur l'exemple, la solution du glouton
+$\{S_1, S_2, S_3\}$ n'a aucun sous-ensemble redondant : les 3 voisins ne sont pas
+meilleurs et la recherche locale la renvoie telle quelle.
+
+\subsubsection{Recuit simulé}
+\label{sec:sa}
+
+La recherche locale s'arrête au premier optimum local. Le recuit
+simulé~\cite{kirkpatrick1983} évite ce blocage en acceptant parfois une solution
+\emph{moins bonne}, pour pouvoir sortir d'un optimum local et explorer ailleurs. Le nom
+vient de la métallurgie : un métal refroidi lentement s'organise mieux qu'un métal
+refroidi brusquement.
+
+Notre version part de la solution du glouton, dont on retire les sous-ensembles
+redondants. Ensuite, à chaque itération :
+\begin{enumerate}
+  \item on modifie la solution au hasard : retirer un sous-ensemble (55\,\% des cas),
+    en ajouter un (30\,\%) ou en échanger un contre un autre (15\,\%) ;
+  \item on la répare : pour chaque élément devenu non couvert, on ajoute le
+    sous-ensemble qui le contient et qui couvre le plus d'éléments non couverts ;
+  \item on retire les sous-ensembles devenus redondants ;
+  \item on décide si on garde cette nouvelle solution.
+\end{enumerate}
+Une solution plus petite ou de même taille est toujours acceptée. Une solution plus
+grande est acceptée avec une probabilité qui baisse quand l'écart de taille augmente,
+et qui dépend aussi d'une \emph{température}. Au début, la température est élevée et
+ces mauvais choix sont fréquents ; elle est ensuite multipliée par 0,995 à chaque
+itération, et l'algorithme devient de plus en plus exigeant. La température de départ
+vaut la moitié de la taille de la solution initiale (au moins 1), et l'algorithme
+s'arrête quand elle passe sous 0,05. La meilleure solution rencontrée
+pendant tout le parcours est gardée. Sur l'exemple, avec la graine 0, le recuit simulé
+renvoie $\{S_1, S_2, S_5\}$, une autre couverture optimale de taille 3.
+
+\subsection{Algorithmes exacts}
+\label{sec:exacts}
+
+\subsubsection{Force brute}
+\label{sec:bruteforce}
+
+Notons $k$ la taille d'une combinaison, c'est-à-dire le nombre de sous-ensembles
+qu'elle contient. La force brute essaie les combinaisons par $k$ croissant : d'abord
+toutes celles de taille $k = 1$ (un seul sous-ensemble), puis toutes celles de taille
+$k = 2$, puis $k = 3$, et ainsi de suite. Pour chaque combinaison, elle calcule l'union
+des sous-ensembles choisis et vérifie si elle contient tous les éléments. Comme les
+valeurs de $k$ sont essayées dans l'ordre, la première combinaison qui couvre tout a
+forcément le plus petit $k$ possible : l'algorithme est exact.
+
+Sur l'exemple (figure~\ref{fig:bruteforce}), aucune combinaison de taille $k = 1$ ou
+$k = 2$ ne convient. Pour $k = 3$, la première combinaison essayée,
+$\{S_1, S_2, S_3\}$, couvre tout. L'algorithme a testé 17 combinaisons (la combinaison
+vide, 5 pour $k = 1$, 10 pour $k = 2$ et 1 pour $k = 3$).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      combi/.style={draw=gray!70, rounded corners=3pt, font=\footnotesize, text=black!75,
+                    minimum height=6mm, minimum width=1.15cm, inner sep=2pt, anchor=west},
+      trouve/.style={combi, draw=blue!70!black, fill=blue!70!black, text=white,
+                     font=\footnotesize\bfseries, minimum width=1.5cm},
+      taille/.style={font=\small\bfseries, anchor=east}]
+    % k = 1 : 5 combinaisons
+    \node[taille] at (-0.3, 0) {$k = 1$};
+    \foreach \c [count=\i from 0] in {S_1, S_2, S_3, S_4, S_5}
+      \node[combi] at (\i*1.3, 0) {$\c$};
+    % k = 2 : 10 combinaisons
+    \node[taille] at (-0.3, -0.8) {$k = 2$};
+    \foreach \c [count=\i from 0] in {S_1 S_2, S_1 S_3, S_1 S_4, S_1 S_5, S_2 S_3,
+                                     S_2 S_4, S_2 S_5, S_3 S_4, S_3 S_5, S_4 S_5}
+      \node[combi] at (\i*1.3, -0.8) {$\c$};
+    % k = 3 : la première combinaison couvre tout
+    \node[taille] at (-0.3, -1.6) {$k = 3$};
+    \node[trouve] at (0, -1.6) {$S_1 S_2 S_3$};
+    \node[font=\small, anchor=west] at (1.8, -1.6)
+      {première couverture trouvée = solution optimale};
+  \end{tikzpicture}
+  \caption{Force brute sur l'exemple : les combinaisons sont essayées par taille $k$
+    croissante. Aucune combinaison de taille 1 ou 2 ne couvre les six éléments ; la
+    première de taille 3 couvre tout, et l'algorithme s'arrête.}
+  \label{fig:bruteforce}
+\end{figure}
+
+Dans le pire cas, il faut tester les $2^m$ combinaisons (tableau~\ref{tab:explosion}).
+S'arrêter à la première couverture trouvée aide quand l'optimum est petit, mais le nombre
+de combinaisons de taille $k$ augmente très vite avec $m$. La force brute ne sert donc
+que sur de très petites instances, et comme référence pour vérifier les autres méthodes
+exactes.
+
+\subsubsection{Séparation et évaluation (\emph{branch-and-bound})}
+\label{sec:bnb}
+
+La méthode de séparation et évaluation~\cite{landdoig1960} construit les couvertures
+pas à pas dans un arbre de recherche : chaque nœud est une solution partielle, et
+chaque branche ajoute un sous-ensemble. Contrairement à la force brute, elle abandonne
+les branches dont on peut prouver qu'elles ne feront pas mieux que la meilleure
+solution déjà trouvée. Notre version repose sur trois règles.
+
+\paragraph{Séparer.} Toute couverture doit contenir un sous-ensemble qui contient un
+élément $e$ encore non couvert. On choisit donc un tel élément et on crée une branche par
+sous-ensemble qui le contient. On prend l'élément qui a le \emph{moins} de candidats :
+cela fait moins de branches, et quand un seul sous-ensemble contient l'élément, le choix
+est forcé. Les candidats sont essayés en commençant par ceux qui couvrent le plus de
+nouveaux éléments, pour trouver vite une bonne solution.
+
+\paragraph{Évaluer.} Comme dans le cours, chaque nœud de l'arbre reçoit une
+\emph{fonction d'évaluation} $f = g^* + h$, somme de deux termes :
+\begin{itemize}
+  \item[--] $g^*$ est le coût réel de la solution partielle, c'est-à-dire le nombre de
+  sous-ensembles déjà choisis ;
+  \item[--] $h$ est une borne inférieure du coût restant, c'est-à-dire du nombre de
+  sous-ensembles qu'il faudra encore ajouter. S'il reste $r$ éléments à couvrir et
+  qu'aucun sous-ensemble n'en couvre plus de $c$ nouveaux, il en faudra au moins
+  $h = r / c$ (arrondi au-dessus).
+\end{itemize}
+Toute couverture obtenue dans cette branche aura donc au moins $f$ sous-ensembles. Si
+$f$ atteint la taille de la meilleure solution connue, la branche ne peut pas faire
+mieux : on l'abandonne (\emph{élagage}). Par exemple, si la meilleure solution connue a
+3 sous-ensembles, qu'on en a déjà choisi 2 ($g^* = 2$) et qu'il reste au moins un
+élément à couvrir ($h \geq 1$), alors $f \geq 3$ et la branche est coupée.
+
+\paragraph{Interdire.} Une fois la branche « on prend $S_j$ » entièrement explorée,
+$S_j$ est interdit dans les branches suivantes du même nœud. Sans cette règle, la même
+solution serait explorée plusieurs fois (une fois en prenant $S_1$ puis $S_2$, une fois
+en prenant $S_2$ puis $S_1$).
+
+Au départ, la meilleure solution connue est « tous les sous-ensembles », qui couvre
+toujours tout. Si l'exploration se termine, la meilleure solution trouvée est optimale.
+Si la limite de temps est atteinte avant, l'algorithme renvoie la meilleure solution
+trouvée, sans preuve d'optimalité.
+
+Sur l'exemple (figure~\ref{fig:bnb}, à gauche), les éléments 1 et 4 n'ont chacun qu'un seul
+candidat : $S_1$ et $S_2$ sont choisis sans branchement. L'arbre n'a que 5 nœuds, contre
+17 combinaisons pour la force brute. Aucune branche n'y est pourtant coupée : la
+meilleure solution connue au départ (5) est trop grande pour que $f$ l'atteigne. Dans
+le pire cas, la méthode reste exponentielle.
+
+\paragraph{Amélioration : partir de la solution du glouton.} L'élagage dépend de la
+meilleure solution connue : plus elle est petite, plus tôt $f$ l'atteint et plus de
+branches sont coupées. La version de base part de « tous les sous-ensembles », une
+solution très mauvaise, et ne coupe presque rien tant qu'elle n'a pas trouvé une
+première bonne couverture. Nous avons donc ajouté une variante qui part de la couverture
+trouvée par le glouton (section~\ref{sec:greedy}). Le reste de l'algorithme est
+identique : la variante est toujours exacte, et si la limite de temps est atteinte, elle
+renvoie une solution jamais pire que celle du glouton.
+
+Sur l'exemple, le glouton trouve tout de suite une couverture de taille~3. Après le
+choix forcé de $S_1$, on a $g^* = 1$ ; il reste 3 éléments à couvrir et un sous-ensemble
+en couvre au plus 2 nouveaux, donc $h = 2$ et $f = 3$ : la branche est coupée. L'arbre
+n'a plus que 2 nœuds au lieu de~5 (figure~\ref{fig:bnb}, à droite), et l'optimalité de
+la solution du glouton est prouvée.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      noeud/.style={draw, rounded corners, thick, align=center, font=\small,
+                    fill=orange!10, minimum width=2.6cm},
+      feuille/.style={noeud, fill=green!15, minimum width=2.3cm},
+      inutile/.style={noeud, fill=gray!10, minimum width=2.3cm},
+      coupe/.style={noeud, draw=red!70!black, fill=red!10},
+      fleche/.style={-Stealth, thick},
+      titre/.style={font=\small\bfseries, align=center}]
+    % ----- à gauche : version de base -----
+    \node[titre] at (0, 1.1) {Version de base\\(meilleure connue au départ : 5)};
+    \node[noeud] (r)   at (0, 0)    {départ\\$f = 0 + 2 = 2 < 5$};
+    \node[noeud] (a)   at (0, -1.6) {$S_1$ (forcé)\\$f = 1 + 2 = 3 < 5$};
+    \node[noeud] (ab)  at (0, -3.2) {$S_1, S_2$ (forcé)\\$f = 2 + 1 = 3 < 5$};
+    \node[feuille] (c) at (-1.5, -4.9) {$+ S_3$ : taille 3\\nouvelle meilleure};
+    \node[inutile] (d) at (1.5, -4.9)  {$+ S_5$ : taille 3\\pas meilleure};
+    \draw[fleche] (r) -- (a);
+    \draw[fleche] (a) -- (ab);
+    \draw[fleche] (ab) -- (c);
+    \draw[fleche] (ab) -- (d);
+    \node[font=\small] at (0, -6.1) {5 nœuds};
+    % séparation
+    \draw[gray!50, dashed] (3.6, 1.6) -- (3.6, -6.3);
+    % ----- à droite : départ avec le glouton -----
+    \node[titre] at (7.2, 1.1) {Départ avec le glouton\\(meilleure connue au départ : 3)};
+    \node[noeud] (r2) at (7.2, 0)    {départ\\$f = 0 + 2 = 2 < 3$};
+    \node[coupe] (a2) at (7.2, -1.6) {$S_1$ (forcé)\\$f = 1 + 2 = 3 \geq 3$};
+    \draw[fleche] (r2) -- (a2);
+    \node[font=\small\bfseries, text=red!70!black, align=center] at (7.2, -2.9)
+      {branche coupée :\\la solution du glouton (3) est optimale};
+    \node[font=\small] at (7.2, -6.1) {2 nœuds};
+  \end{tikzpicture}
+  \caption{Séparation et évaluation sur l'exemple. Chaque nœud indique
+    $f = g^* + h$ : sous-ensembles déjà choisis, plus le minimum qu'il faudra encore
+    ajouter. À gauche, la meilleure solution connue au départ (tous les sous-ensembles,
+    taille 5) est trop grande : $f$ ne l'atteint jamais et rien n'est coupé. À droite,
+    on part de la solution du glouton (taille 3) : dès le deuxième nœud, $f$ l'atteint
+    et la branche est abandonnée.}
+  \label{fig:bnb}
+\end{figure}
+
+\subsubsection{Programmation dynamique}
+\label{sec:dp}
+
+Quand on construit une couverture en ajoutant les sous-ensembles un par un, des
+chemins différents mènent souvent à la même situation : prendre $S_1$ puis $S_2$, ou
+$S_2$ puis $S_1$, couvre exactement les mêmes éléments (figure~\ref{fig:dp}). Sans
+précaution, la suite du calcul est refaite pour chaque chemin. La programmation
+dynamique évite ce travail en mémorisant les résultats déjà calculés.
+
+Une \emph{situation} (ou état) est l'ensemble des éléments déjà couverts. Pour une
+situation donnée, l'algorithme calcule le nombre minimal de sous-ensembles qu'il faut
+encore ajouter pour tout couvrir :
+\begin{itemize}
+  \item[--] si tous les éléments sont couverts, il n'en faut plus aucun ;
+  \item[--] sinon, il essaie chaque sous-ensemble qui apporte au moins un nouvel élément,
+    calcule (par le même procédé) ce qu'il faudrait ensuite, et garde le meilleur choix.
+\end{itemize}
+Chaque résultat est rangé dans une table (\emph{mémoïsation}) : si la même situation se
+présente de nouveau, la réponse est lue dans la table au lieu d'être recalculée. C'est
+une programmation dynamique \emph{descendante} (\emph{top-down}), écrite comme une
+fonction récursive. Une fois l'optimum connu, l'algorithme reconstruit la solution en
+suivant, depuis la situation de départ, des choix qui mènent à l'optimum.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      etat/.style={draw, rounded corners, thick, align=center, font=\small, fill=blue!8},
+      fleche/.style={-Stealth, thick}]
+    \node[etat] (vide) at (0, 0)    {aucun élément\\couvert};
+    \node[etat] (a)    at (4, 1.1)  {$\{1, 2, 3\}$};
+    \node[etat] (b)    at (4, -1.1) {$\{4, 5\}$};
+    \node[etat, fill=green!15] (ab) at (8, 0) {$\{1, 2, 3, 4, 5\}$\\calculé une seule fois};
+    \draw[fleche] (vide) -- node[above, sloped, font=\small] {$S_1$} (a);
+    \draw[fleche] (vide) -- node[below, sloped, font=\small] {$S_2$} (b);
+    \draw[fleche] (a)    -- node[above, sloped, font=\small] {$S_2$} (ab);
+    \draw[fleche] (b)    -- node[below, sloped, font=\small] {$S_1$} (ab);
+  \end{tikzpicture}
+  \caption{Deux chemins mènent à la même situation. La programmation dynamique ne la
+    résout qu'une fois et réutilise le résultat.}
+  \label{fig:dp}
+\end{figure}
+
+Le nombre de situations possibles est limité par le nombre de façons de couvrir une
+partie des éléments, soit $2^n$ au plus. La force brute dépend du nombre de
+sous-ensembles $m$, alors que la programmation dynamique dépend surtout du nombre
+d'éléments $n$. Elle est donc intéressante quand il y a peu d'éléments et beaucoup de
+sous-ensembles. Son point faible est la mémoire : chaque situation rencontrée est gardée
+dans la table.
+
+\subsection{Récapitulatif}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{p{3.2cm}p{1.8cm}p{6.2cm}p{2.6cm}}
+    \toprule
+    \textbf{Méthode} & \textbf{Résultat} & \textbf{Idée} & \textbf{Paramètres} \\
+    \midrule
+    Glouton & approché & prend toujours le sous-ensemble de plus grand gain & aucun \\
+    Glouton aléatoire & approché & tire au hasard parmi les sous-ensembles de bon gain &
+      $\alpha$, nombre d'essais, graine \\
+    Recherche locale & approché & améliore la solution gloutonne tant qu'un voisin est
+      meilleur & aucun \\
+    Recuit simulé & approché & accepte parfois une moins bonne solution pour sortir des
+      optimums locaux & température, refroidissement, graine \\
+    Force brute & optimum & essaie les combinaisons par taille croissante & aucun \\
+    Séparation et évaluation & optimum & arbre de recherche, abandonne les branches
+      sans espoir ; variante qui part de la solution du glouton & aucun \\
+    Programmation dynamique & optimum & mémorise le résultat de chaque situation
+      (éléments couverts) & aucun \\
+    \bottomrule
+  \end{tabular}
+  \caption{Résumé des sept algorithmes.}
+  \label{tab:recap-algos}
+\end{table}

@@ -12,9 +12,9 @@ Problem}).
 
 De façon générale, on dispose :
 \begin{itemize}
-  \item d'un ensemble d'\emph{éléments} à couvrir (les compétences), appelé l'univers ;
+  \item[--] d'un ensemble d'\emph{éléments} à couvrir (les compétences), appelé l'univers ;
     on note $n$ leur nombre ;
-  \item d'une liste de \emph{sous-ensembles} de ces éléments (les compétences de chaque personne) ;
+  \item[--] d'une liste de \emph{sous-ensembles} de ces éléments (les compétences de chaque personne) ;
     on note $m$ leur nombre, et on les appelle $S_1, S_2, \dots, S_m$.
 \end{itemize}
 
@@ -123,22 +123,15 @@ La difficulté tient au problème lui-même, qui est \emph{NP-difficile} : il fi
 parmi les 21 problèmes dont Karp a montré la difficulté en
 1972~\cite{karp1972,garey1979}. Sa version décision généralise en effet le problème de
 la couverture de sommets (\emph{vertex cover}), lui-même NP-complet~\cite[p.~1117--1118]{cormen2009}. On ne connaît donc aucun algorithme qui trouve à coup sûr
-l'optimum en un temps raisonnable sur toutes les instances, et la plupart des chercheurs
-pensent qu'il n'en existe pas.
-
-On distingue donc deux familles de méthodes. Les \emph{méthodes exactes} garantissent l'optimum :
-elles essaient d'éviter d'explorer toutes les combinaisons, mais deviennent très lentes
-quand l'instance grandit. Les \emph{méthodes approchées} (ou heuristiques) trouvent très
-vite une bonne couverture, sans garantie qu'elle soit la plus petite.
+l'optimum en un temps raisonnable sur toutes les instances.
 
 \subsection{Objectif du projet}
 
-Le projet consiste à implémenter plusieurs algorithmes de ces deux familles et à les
+Le projet consiste à implémenter plusieurs algorithmes, exacts et heuristiques (section~\ref{sec:algos}), et à les
 comparer expérimentalement sur deux critères : leur temps d'exécution et la qualité de
 leurs solutions, c'est-à-dire l'écart entre la taille de la couverture trouvée et
-l'optimum (figure~\ref{fig:demarche}). Nous cherchons ainsi à identifier les points
-forts et les points faibles de chaque méthode, et les types d'instances sur lesquels
-chacune est la plus adaptée.
+l'optimum (figure~\ref{fig:demarche}). Nous voulons savoir, pour chaque méthode, sur
+quels types d'instances elle est la plus adaptée.
 
 Les algorithmes sont testés sur des instances aléatoires et sur des instances de référence de la collection
 USCP~\cite{uscp_instances}. Nous générons les instances aléatoires en choisissant $n$,
