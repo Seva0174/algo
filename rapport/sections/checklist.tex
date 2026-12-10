@@ -1,9 +1,9 @@
 \clearpage
-\section{Checklist du projet}
+\section{Project checklist}
 \label{app:checklist}
 
-% Questions recopiées SANS modification depuis le tableau de l'énoncé (p. 6,
-% « Project Completion Checklist »). Ne pas modifier la colonne Requirement.
+% Questions copied WITHOUT modification from the table in the brief (p. 6,
+% "Project Completion Checklist"). Do not modify the Requirement column.
 \newcommand{\oui}{\checkmark}
 \newcommand{\non}{$\times$}
 \newcommand{\todo}{?}
@@ -14,65 +14,72 @@
 \hline
 \endhead
 \oui & Did you proofread your report? &
-  Chaque section a été relue par un autre membre que son auteur (relecture croisée,
+  Each section was proofread by a member other than its author (cross-proofreading,
   section~\ref{sec:planning}). \\ \hline
 \oui & Did you present the global objective of your work? &
-  Section~\ref{sec:intro} : le problème, l'exemple qui sert tout au long du rapport et
-  l'objectif du projet (comparer temps de calcul et qualité des solutions). \\ \hline
+  Section~\ref{sec:intro}: the problem, the example used throughout the report and
+  the objective of the project (comparing running time and solution quality). \\ \hline
 \oui & Did you present the principles of all the methods/algorithms used in your project? &
-  Section~\ref{sec:algos} : les sept algorithmes, chacun appliqué au même exemple, et
-  un tableau récapitulatif. \\ \hline
+  Section~\ref{sec:algos}: the seven algorithms, each applied to the same example, and
+  a summary table. \\ \hline
 \oui & Did you cite correctly the references to the methods/algorithms that are not from your own? &
-  Glouton~\cite{cormen2009}, glouton randomisé (GRASP)~\cite{feo1995}, recherche
-  locale~\cite{aarts1997,hoos2004}, recuit simulé~\cite{kirkpatrick1983}, Branch \&
-  Bound~\cite{landdoig1960}, instances USCP~\cite{uscp_instances}. \\ \hline
+  Greedy~\cite{cormen2009}, randomized greedy (GRASP)~\cite{feo1995}, local
+  search~\cite{aarts1997,hoos2004}, simulated annealing~\cite{kirkpatrick1983}, Branch \&
+  Bound~\cite{landdoig1960}, USCP instances~\cite{uscp_instances}. \\ \hline
 \oui & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? &
-  Section~\ref{sec:protocole} : machine, limite de temps de 60~s, paramètres des
-  instances générées, nombre de répétitions, graines et paramètres de chaque
-  algorithme, avec la raison de chaque choix.
-  \acompleter{remplir les valeurs encore marquées dans la section 4} \\ \hline
+  Section~\ref{sec:protocole}: machine and run conditions, 120~s limit and
+  its justification, parameters of the four series of random instances, benchmark
+  instances, number of repetitions and seeds, parameters of each algorithm. The
+  parameters of randomized greedy were chosen by a tuning on the random
+  series (table~\ref{tab:reglage-grasp}); those of simulated annealing were fixed
+  a priori, which we point out as a limitation (section~\ref{sec:ana-limites}). \\ \hline
 \oui & Did you provide curves, numerical results and error bars when results are run multiple times? &
-  Section~\ref{sec:resultats}. Les barres d'erreur donnent l'écart-type sur les
-  exécutions répétées.
-  \acompleter{à cocher une fois la section 5 écrite} \\ \hline
+  Section~\ref{sec:resultats}: 7 charts and 5 tables. For randomized greedy
+  and simulated annealing, run 10 times per instance, the error bars give
+  the standard deviation (figures~\ref{fig:heur-random} and~\ref{fig:heur-bench}). The
+  deterministic methods are run only once per instance; on the curves of the exact
+  methods, each point is the mean over 5 instances, without error bars. \\ \hline
 \oui & Did you comment and interpret the different results presented? &
-  Section~\ref{sec:analyse}.
-  \acompleter{à cocher une fois la section 6 écrite} \\ \hline
+  Each figure and each table of section~\ref{sec:resultats} is commented.
+  Section~\ref{sec:analyse} explains what makes an instance hard for each
+  method, indicates for each method the instances where it is the most suitable
+  (table~\ref{tab:choix}) and gives the limitations of the study. \\ \hline
 \oui & Did you include all the data, code, installation and running instructions needed to reproduce the results? &
-  L'archive contient le code, les 26 instances USCP et les CSV des résultats. Python
-  3.9 ou plus suffit, sans bibliothèque externe (\texttt{README.md}). Les commandes
-  de la campagne sont en annexe~\ref{app:reproduction}.
-  \acompleter{écrire l'annexe B et copier les CSV de M4 dans un dossier suivi par
-  Git} \\ \hline
+  The archive contains the code, the 26 benchmark instances, the 165 random
+  instances, the campaign scripts and all the CSV files of the results
+  (\texttt{experiments/final/}). The algorithm code only needs Python 3.9
+  or later; Pillow is used only for the charts. Appendix~\ref{app:reproduction}
+  gives the installation, the usage and the commands to redo the tables or
+  rerun the whole campaign. \\ \hline
 \oui & Did you engineer the code of all the programs in a unified way to facilitate the addition of new methods/techniques and debugging? &
-  Section~\ref{sec:impl} : chaque algorithme est une classe qui hérite de
-  \texttt{Algorithm} et n'écrit que \texttt{solve}. Ajouter une méthode revient à
-  copier \texttt{example.py}. Le \texttt{runner} vérifie chaque solution, et 36 tests
-  unitaires comparent les méthodes exactes entre elles. \\ \hline
+  Section~\ref{sec:impl}: each algorithm is a class that inherits from
+  \texttt{Algorithm} and writes only \texttt{solve}. Adding a method amounts to
+  copying \texttt{example.py}. The \texttt{runner} verifies each solution, and 36 unit
+  tests compare the exact methods with each other. \\ \hline
 \oui & Did you make sure that the results of different experiments and programs are comparable? &
-  Toutes les exécutions passent par le même \texttt{runner} : même chronomètre, même
-  limite de temps, même vérification, même calcul de l'écart, sur la même machine et
-  avec des graines fixées. Les instances \texttt{optimal} et \texttt{bks} sont
-  présentées séparément. \\ \hline
+  All runs go through the same \texttt{runner}: same timer, same
+  time limit, same verification, same gap computation, on the same machine and
+  with fixed seeds. The \texttt{optimal} and \texttt{bks} instances are
+  presented separately. \\ \hline
 \oui & Did you comment sufficiently your code? &
-  Chaque fichier commence par un commentaire qui explique son rôle, et les étapes des
-  algorithmes sont commentées (en français ou en anglais selon l'auteur). Le code reste
-  volontairement simple (bibliothèque standard, boucles explicites) pour que chaque
-  membre puisse l'expliquer. \\ \hline
+  Each file starts with a comment that explains its role, and the steps of the
+  algorithms are commented (in French or in English depending on the author). The code is
+  deliberately kept simple (standard library, explicit loops) so that each
+  member can explain it. \\ \hline
 \oui & Did you add a thorough documentation on the code provided? &
-  \texttt{README.md} (installation et commandes), \texttt{DOCUMENTATION.md}
-  (architecture du code) et une note par algorithme dans \texttt{doc/}. \\ \hline
+  \texttt{README.md} (installation and commands), \texttt{DOCUMENTATION.md}
+  (code architecture) and notes on five of the seven algorithms in \texttt{doc/}
+  (the other two are explained in the comments of their file). \\ \hline
 \oui & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? &
-  Section~\ref{sec:planning} : planning prévu et réel (figure~\ref{fig:gantt},
-  tableau~\ref{tab:planning}), causes des retards et organisation du
-  travail. \\ \hline
+  Section~\ref{sec:planning}: planned and actual schedule (figure~\ref{fig:gantt},
+  table~\ref{tab:planning}), causes of the delays and work
+  organization. \\ \hline
 \oui & Did you describe precisely in the report the algorithms that were not seen in class? &
-  Glouton randomisé (section~\ref{sec:greedy-random}), recherche locale
-  (section~\ref{sec:local-search}) et recuit simulé (section~\ref{sec:sa}) : principe,
-  paramètres et déroulement sur l'exemple. \\ \hline
+  Randomized greedy (section~\ref{sec:greedy-random}), local search
+  (section~\ref{sec:local-search}) and simulated annealing (section~\ref{sec:sa}): principle,
+  parameters and walk-through on the example. \\ \hline
 \oui & Did you provide the workload percentage between the members of the group in the report? &
-  Section~\ref{sec:repartition}, tableau~\ref{tab:charge}. \\ \hline
-\todo & Did you send the work in time? &
-  \acompleter{date et heure du dépôt sur Moodle (limite : mardi 15 décembre,
-  22\,h)} \\ \hline
+  Section~\ref{sec:repartition}, table~\ref{tab:charge}. \\ \hline
+\oui & Did you send the work in time? &
+  Archive submitted on Moodle before the deadline of Tuesday, December~15, 10~pm. \\ \hline
 \end{longtable}

@@ -1,221 +1,224 @@
-\section{Algorithmes}
+\clearpage
+\section{Algorithms}
 \label{sec:algos}
 
-Nous avons implémenté sept algorithmes, répartis en deux familles.
+We implemented seven algorithms, split into two families.
 
 \begin{table}[htbp]
   \centering
   \begin{tabular}{ll}
     \toprule
-    \textbf{Heuristiques (approchés)} & \textbf{Exacts (optimum garanti)} \\
+    \textbf{Heuristics (approximate)} & \textbf{Exact (guaranteed optimum)} \\
     \midrule
-    Glouton & Force brute \\
-    Glouton aléatoire & Branch \& Bound \\
-    Recherche locale & Programmation dynamique \\
-    Recuit simulé & \\
+    Greedy & Brute force \\
+    Randomized greedy & Branch \& Bound \\
+    Local search & Dynamic programming \\
+    Simulated annealing & \\
     \bottomrule
   \end{tabular}
-  \caption{Les sept algorithmes implémentés, selon leur famille.}
+  \caption{The seven implemented algorithms, by family.}
   \label{tab:familles}
 \end{table}
 
 \begin{itemize}
-  \item[--] Les \emph{méthodes approchées} (ou heuristiques) trouvent très
-  vite une bonne couverture, sans garantie qu'elle soit la plus petite.
-  \item[--] Les \emph{méthodes exactes} garantissent l'optimum, mais deviennent très
-  lentes quand l'instance grandit. La force brute essaie toutes les combinaisons ; les
-  deux autres cherchent à en éviter une partie.
+  \item[--] The \emph{approximate methods} (or heuristics) find a good cover very
+  quickly, with no guarantee that it is the smallest.
+  \item[--] The \emph{exact methods} guarantee the optimum, but become very
+  slow as the instance grows. Brute force tries all the combinations; the
+  other two try to avoid part of them.
 \end{itemize}
 
-Pour illustrer chaque méthode, nous reprenons l'instance de la figure~\ref{fig:exemple} :
-six éléments, $S_1 = \{1, 2, 3\}$, $S_2 = \{4, 5\}$, $S_3 = \{3, 6\}$,
-$S_4 = \{2, 5\}$, $S_5 = \{5, 6\}$, et un optimum égal à~3.
+To illustrate each method, we reuse the instance of figure~\ref{fig:exemple}:
+six elements, $S_1 = \{1, 2, 3\}$, $S_2 = \{4, 5\}$, $S_3 = \{3, 6\}$,
+$S_4 = \{2, 5\}$, $S_5 = \{5, 6\}$, and an optimum equal to~3.
 
-\subsection{Algorithmes heuristiques}
+\subsection{Heuristic algorithms}
 \label{sec:heuristiques}
 
-\subsubsection{Glouton}
+\subsubsection{Greedy}
 \label{sec:greedy}
 
-Un algorithme glouton fait toujours le choix qui semble le meilleur \emph{sur le
-moment} : c'est un \emph{choix localement optimal}~\cite[chapitre~16]{cormen2009}. Il
-espère ainsi arriver à la meilleure solution globale, mais ce n'est pas garanti en
-général. Son grand avantage est d'être très rapide, car il ne revient jamais sur un
-choix déjà fait.
+A greedy algorithm always makes the choice that looks best \emph{at the
+moment}: this is a \emph{locally optimal choice}~\cite[chapter~16]{cormen2009}. It
+hopes to reach the best overall solution this way, but in general this is not
+guaranteed. Its great advantage is that it is very fast, because it never goes back on a
+choice already made.
 
-Pour la couverture d'ensembles, le choix localement optimal est le sous-ensemble qui
-couvre le plus d'éléments \emph{encore non couverts}~\cite[section~35.3]{cormen2009}.
-Ce nombre est appelé le \emph{gain} du sous-ensemble. Tant qu'il reste des éléments non
-couverts, l'algorithme prend le sous-ensemble de plus grand gain. En cas d'égalité, notre version prend
-le sous-ensemble de plus petit numéro, ce qui rend le résultat reproductible.
+For set cover, the locally optimal choice is the subset that
+covers the most \emph{still uncovered} elements~\cite[section~35.3]{cormen2009}.
+This number is called the \emph{gain} of the subset. As long as uncovered elements remain,
+the algorithm takes the subset with the largest gain. In case of a tie, our version takes
+the subset with the smallest number, which makes the result reproducible.
 
 \begin{table}[htbp]
   \centering
   \begin{tabular}{cccccccl}
     \toprule
-    \textbf{Étape} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Choix} & \textbf{Reste à couvrir} \\
+    \textbf{Step} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Choice} & \textbf{Left to cover} \\
     \midrule
     1 & \textbf{3} & 2 & 2 & 2 & 2 & $S_1$ & 4, 5, 6 \\
-    2 & -- & \textbf{2} & 1 & 1 & 2 & $S_2$ (égalité avec $S_5$) & 6 \\
-    3 & -- & -- & \textbf{1} & 0 & 1 & $S_3$ (égalité avec $S_5$) & rien \\
+    2 & -- & \textbf{2} & 1 & 1 & 2 & $S_2$ (tie with $S_5$) & 6 \\
+    3 & -- & -- & \textbf{1} & 0 & 1 & $S_3$ (tie with $S_5$) & nothing \\
     \bottomrule
   \end{tabular}
-  \caption{Gain de chaque sous-ensemble à chaque étape du glouton sur l'exemple.}
+  \caption{Gain of each subset at each step of the greedy algorithm on the example.}
   \label{tab:greedy}
 \end{table}
 
-Sur cet exemple, le glouton trouve une couverture de taille~3,
-qui est optimale. Ce n'est pas toujours le cas : Cormen \emph{et al.} donnent une
-instance où l'optimum vaut 3 et où le glouton en prend 4~\cite[figure~35.3]{cormen2009}.
-La taille trouvée reste cependant garantie : elle ne dépasse pas l'optimum multiplié
-par un facteur qui grandit très lentement (comme le logarithme de la taille du plus grand
-sous-ensemble)~\cite[théorème~35.4]{cormen2009}.
+On this example, the greedy algorithm finds a cover of size~3,
+which is optimal. This is not always the case: Cormen \emph{et al.} give an
+instance where the optimum is 3 and the greedy algorithm takes 4~\cite[figure~35.3]{cormen2009}.
+The size found is still guaranteed: it does not exceed the optimum multiplied
+by a factor that grows very slowly (like the logarithm of the size of the largest
+subset)~\cite[theorem~35.4]{cormen2009}.
 
-Pour aller vite, les gains ne sont pas recalculés à chaque étape. Quand un élément
-devient couvert, chaque sous-ensemble qui le contient perd 1 de gain. Le glouton est la
-méthode la plus rapide : il ne met que quelques secondes sur nos plus grandes
-instances (section~\ref{sec:resultats}).
+For speed, the gains are not recomputed at each step. When an element
+becomes covered, the gain of each subset that contains it drops by 1. The greedy algorithm is the
+fastest method: it takes less than 2~seconds on our largest
+instances (1.6~seconds on CYC11, section~\ref{sec:resultats}).
 
-\subsubsection{Glouton aléatoire}
+\subsubsection{Randomized greedy}
 \label{sec:greedy-random}
 
-Le glouton renvoie toujours la même solution. Le glouton aléatoire, inspiré de la
-méthode GRASP~\cite{feo1995}, introduit du hasard pour obtenir des solutions
-différentes : au lieu de prendre le sous-ensemble de gain maximal, il tire au hasard
-parmi ceux dont le gain est \emph{proche} du maximum.
+The greedy algorithm always returns the same solution. The randomized greedy algorithm, inspired by the
+GRASP method~\cite{feo1995}, introduces randomness to get different
+solutions: instead of taking the subset with the maximum gain, it draws at random
+among those whose gain is \emph{close} to the maximum.
 
-Pour cela, à chaque étape, l'algorithme calcule d'abord le gain maximal. Il garde
-ensuite comme candidats tous les sous-ensembles dont le gain est compris entre deux
-bornes :
+To do this, at each step, the algorithm first computes the maximum gain. It then keeps
+as candidates all the subsets whose gain lies between two
+thresholds:
 \[
-  (1 - \alpha) \times \text{gain maximal} \;\leq\; \text{gain} \;\leq\; \text{gain maximal},
+  (1 - \alpha) \times \text{maximum gain} \;\leq\; \text{gain} \;\leq\; \text{maximum gain},
 \]
-où $\alpha$ est un paramètre compris entre 0 et 1. Enfin, il tire \emph{au hasard} un
-de ces candidats, chacun avec la même chance, et l'ajoute à la couverture.
+where $\alpha$ is a parameter between 0 and 1. Finally, it draws \emph{at random} one
+of these candidates, each with the same chance, and adds it to the cover.
 
-Le paramètre $\alpha$ règle la part de hasard :
+The parameter $\alpha$ sets the amount of randomness:
 \begin{itemize}
-  \item[--] avec $\alpha = 0$, seuls les sous-ensembles de gain maximal sont candidats :
-    c'est le glouton classique, avec des égalités départagées au hasard ;
-  \item[--] avec $\alpha = 1$, tout sous-ensemble utile (de gain non nul) est candidat :
-    le choix est complètement aléatoire.
+  \item[--] with $\alpha = 0$, only the subsets with the maximum gain are candidates:
+    this is the classic greedy algorithm, with ties broken at random;
+  \item[--] with $\alpha = 1$, every useful subset (with a non-zero gain) is a candidate:
+    the choice is completely random.
 \end{itemize}
-Nous utilisons $\alpha = 0{,}3$ par défaut : un sous-ensemble est candidat si son gain
-atteint 70\,\% du gain maximal. Le hasard passe par un générateur initialisé avec une
-graine : avec la même graine, une exécution est reproduite à l'identique. Pour faire
-tourner l'algorithme $N$ fois, il suffit donc de le lancer avec $N$ graines différentes.
+We use $\alpha = 0.2$: a subset is a candidate if its gain reaches
+80\% of the maximum gain. The randomness comes from a generator initialized with a seed:
+with the same seed, a run is reproduced identically.
 
 \begin{table}[H]
   \centering
   \small
-  \textbf{Essai 1 (graine 0): couverture $\{S_4, S_5, S_1, S_2\}$, taille 4}\\[3pt]
+  \textbf{Try 1 (seed 0): cover $\{S_4, S_5, S_1, S_2\}$, size 4}\\[3pt]
   \begin{tabular}{ccccccccl}
     \toprule
-    \textbf{Étape} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Borne basse} & \textbf{Candidats}
-      & \textbf{Tiré au hasard} \\
+    \textbf{Step} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Lower threshold} & \textbf{Candidates}
+      & \textbf{Drawn at random} \\
     \midrule
-    1 & 3 & 2 & 2 & \textbf{2} & 2 & $0{,}5 \times 3 = 1{,}5$ & $S_1, S_2, S_3, S_4, S_5$ & $S_4$ \\
-    2 & 2 & 1 & 2 & -- & \textbf{1} & $0{,}5 \times 2 = 1$ & $S_1, S_2, S_3, S_5$ & $S_5$ \\
-    3 & \textbf{2} & 1 & 1 & -- & -- & $0{,}5 \times 2 = 1$ & $S_1, S_2, S_3$ & $S_1$ \\
-    4 & -- & \textbf{1} & 0 & -- & -- & $0{,}5 \times 1 = 0{,}5$ & $S_2$ & $S_2$ \\
+    1 & 3 & 2 & 2 & \textbf{2} & 2 & $0.5 \times 3 = 1.5$ & $S_1, S_2, S_3, S_4, S_5$ & $S_4$ \\
+    2 & 2 & 1 & 2 & -- & \textbf{1} & $0.5 \times 2 = 1$ & $S_1, S_2, S_3, S_5$ & $S_5$ \\
+    3 & \textbf{2} & 1 & 1 & -- & -- & $0.5 \times 2 = 1$ & $S_1, S_2, S_3$ & $S_1$ \\
+    4 & -- & \textbf{1} & 0 & -- & -- & $0.5 \times 1 = 0.5$ & $S_2$ & $S_2$ \\
     \bottomrule
   \end{tabular}
 
   \vspace{0.6cm}
 
-  \textbf{Essai 2 (graine 1): couverture $\{S_2, S_1, S_5\}$, taille 3}\\[3pt]
+  \textbf{Try 2 (seed 1): cover $\{S_2, S_1, S_5\}$, size 3}\\[3pt]
   \begin{tabular}{ccccccccl}
     \toprule
-    \textbf{Étape} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Borne basse} & \textbf{Candidats}
-      & \textbf{Tiré au hasard} \\
+    \textbf{Step} & $S_1$ & $S_2$ & $S_3$ & $S_4$ & $S_5$ & \textbf{Lower threshold} & \textbf{Candidates}
+      & \textbf{Drawn at random} \\
     \midrule
-    1 & 3 & \textbf{2} & 2 & 2 & 2 & $0{,}5 \times 3 = 1{,}5$ & $S_1, S_2, S_3, S_4, S_5$ & $S_2$ \\
-    2 & \textbf{3} & -- & 2 & 1 & 1 & $0{,}5 \times 3 = 1{,}5$ & $S_1, S_3$ & $S_1$ \\
-    3 & -- & -- & 1 & 0 & \textbf{1} & $0{,}5 \times 1 = 0{,}5$ & $S_3, S_5$ & $S_5$ \\
+    1 & 3 & \textbf{2} & 2 & 2 & 2 & $0.5 \times 3 = 1.5$ & $S_1, S_2, S_3, S_4, S_5$ & $S_2$ \\
+    2 & \textbf{3} & -- & 2 & 1 & 1 & $0.5 \times 3 = 1.5$ & $S_1, S_3$ & $S_1$ \\
+    3 & -- & -- & 1 & 0 & \textbf{1} & $0.5 \times 1 = 0.5$ & $S_3, S_5$ & $S_5$ \\
     \bottomrule
   \end{tabular}
-  \caption{Deux essais du glouton aléatoire sur l'exemple avec $\alpha = 0{,}5$. Les
-    colonnes $S_1$ à $S_5$ donnent les gains ; celui du sous-ensemble tiré est en gras.}
+  \caption{Two tries of the randomized greedy algorithm on the example with $\alpha = 0.5$. The
+    columns $S_1$ to $S_5$ give the gains; the gain of the drawn subset is in bold.}
   \label{tab:greedy-random}
 \end{table}
 
-Le tableau~\ref{tab:greedy-random} montre deux essais sur l'exemple avec
-$\alpha = 0{,}5$, une valeur plus grande que par défaut pour que le hasard joue
-davantage. Le premier essai tire $S_4$ dès la première étape et finit avec
-4 sous-ensembles ; le second trouve une couverture optimale de taille~3.
+Table~\ref{tab:greedy-random} shows two tries on the example with
+$\alpha = 0.5$, a larger value than the default so that randomness plays a
+bigger role. The first try draws $S_4$ at the first step and ends with
+4 subsets; the second finds an optimal cover of size~3.
 
-Faire plusieurs essais et garder la meilleure couverture augmente donc les chances de
-trouver une bonne solution, voire l'optimum. En contrepartie, le temps de calcul est
-multiplié par le nombre d'essais, et rien ne garantit qu'un essai fera mieux que le
-glouton classique.
+Making several tries and keeping the best cover therefore increases the chances of
+finding a good solution, or even the optimum. This is what our version does: a
+run performs 10 constructions in a row and keeps the smallest cover. On the
+other hand, the computing time is multiplied by the number of tries, and nothing
+guarantees that a try will do better than the classic greedy algorithm. The choice of $\alpha = 0.2$
+and of 10 tries is justified in section~\ref{sec:repetitions}.
 
-\subsubsection{Recherche locale}
+\subsubsection{Local search}
 \label{sec:local-search}
 
-La recherche locale~\cite{aarts1997,hoos2004} part d'une solution complète, celle du
-glouton, et essaie de l'améliorer par petites modifications. Une \emph{solution voisine} s'obtient en retirant
-un sous-ensemble de la solution, puis en la réparant avec le glouton : on ajoute le
-sous-ensemble de plus grand gain jusqu'à ce que tout soit de nouveau couvert. À chaque
-tour, l'algorithme construit tous les voisins (un par sous-ensemble retiré) et se
-déplace vers le plus petit, seulement s'il est strictement plus petit que la solution
-actuelle. Il s'arrête quand aucun voisin n'est meilleur : la solution est alors un
-\emph{optimum local}, qui n'est pas forcément l'optimum.
+Local search~\cite{aarts1997,hoos2004} starts from a complete solution, the one from the
+greedy algorithm, and tries to improve it with small changes. A \emph{neighbor solution} is obtained by removing
+a subset from the solution, then repairing it with the greedy algorithm: we add the
+subset with the largest gain until everything is covered again. At each
+round, the algorithm builds all the neighbors (one per removed subset) and
+moves to the smallest one, only if it is strictly smaller than the current
+solution. It stops when no neighbor is better: the solution is then a
+\emph{local optimum}, which is not necessarily the optimum.
 
-Un voisin a un sous-ensemble de moins avant réparation. Il n'est donc strictement plus
-petit que si la réparation n'ajoute rien, c'est-à-dire si le sous-ensemble retiré était
-\emph{redondant} : tous ses éléments étaient déjà couverts par les autres. En pratique,
-notre recherche locale retire donc un à un les sous-ensembles redondants de la solution
-gloutonne. L'algorithme n'utilise pas de hasard. Sur l'exemple, la solution du glouton
-$\{S_1, S_2, S_3\}$ n'a aucun sous-ensemble redondant : les 3 voisins ne sont pas
-meilleurs et la recherche locale la renvoie telle quelle.
+A neighbor has one subset fewer before repair. It is therefore strictly
+smaller only if the repair adds nothing, that is, if the removed subset was
+\emph{redundant}: all its elements were already covered by the others. In practice,
+our local search therefore removes the redundant subsets of the greedy solution one by one.
+The algorithm uses no randomness. On the example, the greedy solution
+$\{S_1, S_2, S_3\}$ has no redundant subset: the 3 neighbors are not
+better and the local search returns it unchanged.
 
-\subsubsection{Recuit simulé}
+\subsubsection{Simulated annealing}
 \label{sec:sa}
 
-La recherche locale s'arrête au premier optimum local. Le recuit
-simulé~\cite{kirkpatrick1983} évite ce blocage en acceptant parfois une solution
-\emph{moins bonne}, pour pouvoir sortir d'un optimum local et explorer ailleurs. Le nom
-vient de la métallurgie : un métal refroidi lentement s'organise mieux qu'un métal
-refroidi brusquement.
+Local search stops at the first local optimum. Simulated
+annealing~\cite{kirkpatrick1983} avoids getting stuck by sometimes accepting a
+\emph{worse} solution, in order to leave a local optimum and explore elsewhere. The name
+comes from metallurgy: a slowly cooled metal arranges itself better than a metal
+cooled abruptly.
 
-Notre version part de la solution du glouton, dont on retire les sous-ensembles
-redondants. Ensuite, à chaque itération :
+Our version starts from the greedy solution, from which the redundant subsets are
+removed. Then, at each iteration:
 \begin{enumerate}
-  \item on modifie la solution au hasard : retirer un sous-ensemble (55\,\% des cas),
-    en ajouter un (30\,\%) ou en échanger un contre un autre (15\,\%) ;
-  \item on la répare : pour chaque élément devenu non couvert, on ajoute le
-    sous-ensemble qui le contient et qui couvre le plus d'éléments non couverts ;
-  \item on retire les sous-ensembles devenus redondants ;
-  \item on décide si on garde cette nouvelle solution.
+  \item we modify the solution at random: remove a subset (55\% of the time),
+    add one (30\%) or swap one for another (15\%);
+  \item we repair it: for each element that became uncovered, we add the
+    subset that contains it and covers the most uncovered elements;
+  \item we remove the subsets that became redundant;
+  \item we decide whether to keep this new solution.
 \end{enumerate}
-Une solution plus petite ou de même taille est toujours acceptée. Une solution plus
-grande est acceptée avec une probabilité qui baisse quand l'écart de taille augmente,
-et qui dépend aussi d'une \emph{température}. Au début, la température est élevée et
-ces mauvais choix sont fréquents ; elle est ensuite multipliée par 0,995 à chaque
-itération, et l'algorithme devient de plus en plus exigeant. La température de départ
-vaut la moitié de la taille de la solution initiale (au moins 1), et l'algorithme
-s'arrête quand elle passe sous 0,05. La meilleure solution rencontrée
-pendant tout le parcours est gardée. Sur l'exemple, avec la graine 0, le recuit simulé
-renvoie $\{S_1, S_2, S_5\}$, une autre couverture optimale de taille 3.
+A smaller solution or one of the same size is always accepted. A larger
+solution is accepted with a probability that decreases as the size gap grows,
+and that also depends on a \emph{temperature}. At the start, the temperature is high and
+these bad choices are frequent; it is then multiplied by 0.995 at each
+iteration, and the algorithm becomes more and more demanding. The starting temperature
+is half the size of the initial solution (at least 1), and the algorithm
+stops when it falls below 0.05. The best solution found
+during the whole run is kept. On the example, the starting solution
+$\{S_1, S_2, S_3\}$ is already optimal: the annealing finds no smaller cover
+and returns it unchanged (seeds 0 and 1).
 
-\subsection{Algorithmes exacts}
+\subsection{Exact algorithms}
 \label{sec:exacts}
 
-\subsubsection{Force brute}
+\subsubsection{Brute force}
 \label{sec:bruteforce}
 
-Notons $k$ la taille d'une combinaison, c'est-à-dire le nombre de sous-ensembles
-qu'elle contient. La force brute essaie les combinaisons par $k$ croissant : d'abord
-toutes celles de taille $k = 1$ (un seul sous-ensemble), puis toutes celles de taille
-$k = 2$, puis $k = 3$, et ainsi de suite. Pour chaque combinaison, elle calcule l'union
-des sous-ensembles choisis et vérifie si elle contient tous les éléments. Comme les
-valeurs de $k$ sont essayées dans l'ordre, la première combinaison qui couvre tout a
-forcément le plus petit $k$ possible : l'algorithme est exact.
+Let $k$ be the size of a combination, that is, the number of subsets
+it contains. Brute force tries the combinations by increasing $k$: first
+all those of size $k = 1$ (a single subset), then all those of size
+$k = 2$, then $k = 3$, and so on. For each combination, it computes the union
+of the chosen subsets and checks whether it contains all the elements. Since the
+values of $k$ are tried in order, the first combination that covers everything necessarily
+has the smallest possible $k$: the algorithm is exact.
 
-Sur l'exemple (figure~\ref{fig:bruteforce}), aucune combinaison de taille $k = 1$ ou
-$k = 2$ ne convient. Pour $k = 3$, la première combinaison essayée,
-$\{S_1, S_2, S_3\}$, couvre tout. L'algorithme a testé 17 combinaisons (la combinaison
-vide, 5 pour $k = 1$, 10 pour $k = 2$ et 1 pour $k = 3$).
+On the example (figure~\ref{fig:bruteforce}), no combination of size $k = 1$ or
+$k = 2$ works. For $k = 3$, the first combination tried,
+$\{S_1, S_2, S_3\}$, covers everything. The algorithm tested 17 combinations (the empty
+combination, 5 for $k = 1$, 10 for $k = 2$ and 1 for $k = 3$).
 
 \begin{figure}[htbp]
   \centering
@@ -225,95 +228,95 @@ vide, 5 pour $k = 1$, 10 pour $k = 2$ et 1 pour $k = 3$).
       trouve/.style={combi, draw=blue!70!black, fill=blue!70!black, text=white,
                      font=\footnotesize\bfseries, minimum width=1.5cm},
       taille/.style={font=\small\bfseries, anchor=east}]
-    % k = 1 : 5 combinaisons
+    % k = 1 : 5 combinations
     \node[taille] at (-0.3, 0) {$k = 1$};
     \foreach \c [count=\i from 0] in {S_1, S_2, S_3, S_4, S_5}
       \node[combi] at (\i*1.3, 0) {$\c$};
-    % k = 2 : 10 combinaisons
+    % k = 2 : 10 combinations
     \node[taille] at (-0.3, -0.8) {$k = 2$};
     \foreach \c [count=\i from 0] in {S_1 S_2, S_1 S_3, S_1 S_4, S_1 S_5, S_2 S_3,
                                      S_2 S_4, S_2 S_5, S_3 S_4, S_3 S_5, S_4 S_5}
       \node[combi] at (\i*1.3, -0.8) {$\c$};
-    % k = 3 : la première combinaison couvre tout
+    % k = 3 : the first combination covers everything
     \node[taille] at (-0.3, -1.6) {$k = 3$};
     \node[trouve] at (0, -1.6) {$S_1 S_2 S_3$};
     \node[font=\small, anchor=west] at (1.8, -1.6)
-      {première couverture trouvée = solution optimale};
+      {first cover found = optimal solution};
   \end{tikzpicture}
-  \caption{Force brute sur l'exemple : les combinaisons sont essayées par taille $k$
-    croissante. Aucune combinaison de taille 1 ou 2 ne couvre les six éléments ; la
-    première de taille 3 couvre tout, et l'algorithme s'arrête.}
+  \caption{Brute force on the example: the combinations are tried by increasing
+    size $k$. No combination of size 1 or 2 covers the six elements; the
+    first one of size 3 covers everything, and the algorithm stops.}
   \label{fig:bruteforce}
 \end{figure}
 
-Dans le pire cas, il faut tester les $2^m$ combinaisons (tableau~\ref{tab:explosion}).
-S'arrêter à la première couverture trouvée aide quand l'optimum est petit, mais le nombre
-de combinaisons de taille $k$ augmente très vite avec $m$. La force brute ne sert donc
-que sur de très petites instances, et comme référence pour vérifier les autres méthodes
-exactes.
+In the worst case, all $2^m$ combinations must be tested (table~\ref{tab:explosion}).
+Stopping at the first cover found helps when the optimum is small, but the number
+of combinations of size $k$ grows very fast with $m$. Brute force is therefore only useful
+on very small instances, and as a reference to check the other exact
+methods.
 
-\subsubsection{Branch \& Bound (séparation et évaluation)}
+\subsubsection{Branch \& Bound}
 \label{sec:bnb}
 
-Le Branch \& Bound~\cite{landdoig1960} construit les couvertures
-pas à pas dans un arbre de recherche : chaque nœud est une solution partielle, et
-chaque branche ajoute un sous-ensemble. Contrairement à la force brute, il abandonne
-les branches dont on peut prouver qu'elles ne feront pas mieux que la meilleure
-solution déjà trouvée. Notre version repose sur trois règles.
+Branch \& Bound~\cite{landdoig1960} builds the covers
+step by step in a search tree: each node is a partial solution, and
+each branch adds a subset. Unlike brute force, it abandons
+the branches that can be proven to do no better than the best
+solution already found. Our version relies on three rules.
 
-\paragraph{Séparer.} Toute couverture doit contenir un sous-ensemble qui contient un
-élément $e$ encore non couvert. On choisit donc un tel élément et on crée une branche par
-sous-ensemble qui le contient. On prend l'élément qui a le \emph{moins} de candidats :
-cela fait moins de branches, et quand un seul sous-ensemble contient l'élément, le choix
-est forcé. Les candidats sont essayés en commençant par ceux qui couvrent le plus de
-nouveaux éléments, pour trouver vite une bonne solution.
+\paragraph{Branch.} Every cover must contain a subset that contains an
+element $e$ that is still uncovered. We therefore choose such an element and create one branch per
+subset that contains it. We take the element that has the \emph{fewest} candidates:
+this gives fewer branches, and when only one subset contains the element, the choice
+is forced. The candidates are tried starting with those that cover the most
+new elements, in order to quickly find a good solution.
 
-\paragraph{Évaluer.} Comme dans le cours, chaque nœud de l'arbre reçoit une
-\emph{fonction d'évaluation} $f = g^* + h$, somme de deux termes :
+\paragraph{Bound.} As in class, each node of the tree gets an
+\emph{evaluation function} $f = g^* + h$, the sum of two terms:
 \begin{itemize}
-  \item[--] $g^*$ est le coût réel de la solution partielle, c'est-à-dire le nombre de
-  sous-ensembles déjà choisis ;
-  \item[--] $h$ est une borne inférieure du coût restant, c'est-à-dire du nombre de
-  sous-ensembles qu'il faudra encore ajouter. S'il reste $r$ éléments à couvrir et
-  qu'aucun sous-ensemble n'en couvre plus de $c$ nouveaux, il en faudra au moins
-  $h = r / c$ (arrondi au-dessus).
+  \item[--] $g^*$ is the real cost of the partial solution, that is, the number of
+  subsets already chosen;
+  \item[--] $h$ is a lower bound on the remaining cost, that is, on the number of
+  subsets that still have to be added. If $r$ elements are left to cover and
+  no subset covers more than $c$ new ones, at least
+  $h = r / c$ (rounded up) will be needed.
 \end{itemize}
-Toute couverture obtenue dans cette branche aura donc au moins $f$ sous-ensembles. Si
-$f$ atteint la taille de la meilleure solution connue, la branche ne peut pas faire
-mieux : on l'abandonne (\emph{élagage}). Par exemple, si la meilleure solution connue a
-3 sous-ensembles, qu'on en a déjà choisi 2 ($g^* = 2$) et qu'il reste au moins un
-élément à couvrir ($h \geq 1$), alors $f \geq 3$ et la branche est coupée.
+Any cover obtained in this branch will therefore have at least $f$ subsets. If
+$f$ reaches the size of the best known solution, the branch cannot do
+better: we abandon it (\emph{pruning}). For example, if the best known solution has
+3 subsets, 2 have already been chosen ($g^* = 2$) and at least one
+element is left to cover ($h \geq 1$), then $f \geq 3$ and the branch is cut.
 
-\paragraph{Interdire.} Une fois la branche « on prend $S_j$ » entièrement explorée,
-$S_j$ est interdit dans les branches suivantes du même nœud. Sans cette règle, la même
-solution serait explorée plusieurs fois (une fois en prenant $S_1$ puis $S_2$, une fois
-en prenant $S_2$ puis $S_1$).
+\paragraph{Forbid.} Once the branch ``we take $S_j$'' has been fully explored,
+$S_j$ is forbidden in the following branches of the same node. Without this rule, the same
+solution would be explored several times (once by taking $S_1$ then $S_2$, once
+by taking $S_2$ then $S_1$).
 
-Au départ, la meilleure solution connue est « tous les sous-ensembles », qui couvre
-toujours tout. Si l'exploration se termine, la meilleure solution trouvée est optimale.
-Si la limite de temps est atteinte avant, l'algorithme renvoie la meilleure solution
-trouvée, sans preuve d'optimalité.
+At the start, the best known solution is ``all the subsets'', which always covers
+everything. If the exploration finishes, the best solution found is optimal.
+If the time limit is reached first, the algorithm returns the best solution
+found, with no proof of optimality.
 
-Sur l'exemple (figure~\ref{fig:bnb}, à gauche), les éléments 1 et 4 n'ont chacun qu'un seul
-candidat : $S_1$ et $S_2$ sont choisis sans branchement. L'arbre n'a que 5 nœuds, contre
-17 combinaisons pour la force brute. Aucune branche n'y est pourtant coupée : la
-meilleure solution connue au départ (5) est trop grande pour que $f$ l'atteigne. Dans
-le pire cas, la méthode reste exponentielle.
+On the example (figure~\ref{fig:bnb}, left), elements 1 and 4 each have only one
+candidate: $S_1$ and $S_2$ are chosen without branching. The tree has only 5 nodes, compared with
+17 combinations for brute force. No branch is cut there, however: the
+best known solution at the start (5) is too large for $f$ to reach it. In
+the worst case, the method remains exponential.
 
-\paragraph{Amélioration : partir de la solution du glouton.} L'élagage dépend de la
-meilleure solution connue : plus elle est petite, plus tôt $f$ l'atteint et plus de
-branches sont coupées. La version de base part de « tous les sous-ensembles », une
-solution très mauvaise, et ne coupe presque rien tant qu'elle n'a pas trouvé une
-première bonne couverture. Nous avons donc ajouté une variante qui part de la couverture
-trouvée par le glouton (section~\ref{sec:greedy}). Le reste de l'algorithme est
-identique : la variante est toujours exacte, et si la limite de temps est atteinte, elle
-renvoie une solution jamais pire que celle du glouton.
+\paragraph{Improvement: start from the greedy solution.} Pruning depends on the
+best known solution: the smaller it is, the sooner $f$ reaches it and the more
+branches are cut. The basic version starts from ``all the subsets'', a
+very bad solution, and cuts almost nothing until it has found a
+first good cover. We therefore added a variant that starts from the cover
+found by the greedy algorithm (section~\ref{sec:greedy}). The rest of the algorithm is
+identical: the variant is still exact, and if the time limit is reached, it
+returns a solution never worse than the greedy one.
 
-Sur l'exemple, le glouton trouve tout de suite une couverture de taille~3. Après le
-choix forcé de $S_1$, on a $g^* = 1$ ; il reste 3 éléments à couvrir et un sous-ensemble
-en couvre au plus 2 nouveaux, donc $h = 2$ et $f = 3$ : la branche est coupée. L'arbre
-n'a plus que 2 nœuds au lieu de~5 (figure~\ref{fig:bnb}, à droite), et l'optimalité de
-la solution du glouton est prouvée.
+On the example, the greedy algorithm immediately finds a cover of size~3. After the
+forced choice of $S_1$, we have $g^* = 1$; 3 elements are left to cover and a subset
+covers at most 2 new ones, so $h = 2$ and $f = 3$: the branch is cut. The tree
+has only 2 nodes instead of~5 (figure~\ref{fig:bnb}, right), and the optimality of
+the greedy solution is proven.
 
 \begin{figure}[H]
   \centering
@@ -325,110 +328,110 @@ la solution du glouton est prouvée.
       coupe/.style={noeud, draw=red!70!black, fill=red!10},
       fleche/.style={-Stealth, thick},
       titre/.style={font=\small\bfseries, align=center}]
-    % ----- à gauche : version de base -----
-    \node[titre] at (0, 1.1) {Version de base\\(meilleure connue au départ : 5)};
-    \node[noeud] (r)   at (0, 0)    {départ\\$f = 0 + 2 = 2 < 5$};
-    \node[noeud] (a)   at (0, -1.6) {$S_1$ (forcé)\\$f = 1 + 2 = 3 < 5$};
-    \node[noeud] (ab)  at (0, -3.2) {$S_1, S_2$ (forcé)\\$f = 2 + 1 = 3 < 5$};
-    \node[feuille] (c) at (-1.5, -4.9) {$+ S_3$ : taille 3\\nouvelle meilleure};
-    \node[inutile] (d) at (1.5, -4.9)  {$+ S_5$ : taille 3\\pas meilleure};
+    % ----- left: basic version -----
+    \node[titre] at (0, 1.1) {Basic version\\(best known at the start: 5)};
+    \node[noeud] (r)   at (0, 0)    {start\\$f = 0 + 2 = 2 < 5$};
+    \node[noeud] (a)   at (0, -1.6) {$S_1$ (forced)\\$f = 1 + 2 = 3 < 5$};
+    \node[noeud] (ab)  at (0, -3.2) {$S_1, S_2$ (forced)\\$f = 2 + 1 = 3 < 5$};
+    \node[feuille] (c) at (-1.5, -4.9) {$+ S_3$: size 3\\new best};
+    \node[inutile] (d) at (1.5, -4.9)  {$+ S_5$: size 3\\not better};
     \draw[fleche] (r) -- (a);
     \draw[fleche] (a) -- (ab);
     \draw[fleche] (ab) -- (c);
     \draw[fleche] (ab) -- (d);
-    \node[font=\small] at (0, -6.1) {5 nœuds};
-    % séparation
+    \node[font=\small] at (0, -6.1) {5 nodes};
+    % separator
     \draw[gray!50, dashed] (3.6, 1.6) -- (3.6, -6.3);
-    % ----- à droite : départ avec le glouton -----
-    \node[titre] at (7.2, 1.1) {Départ avec le glouton\\(meilleure connue au départ : 3)};
-    \node[noeud] (r2) at (7.2, 0)    {départ\\$f = 0 + 2 = 2 < 3$};
-    \node[coupe] (a2) at (7.2, -1.6) {$S_1$ (forcé)\\$f = 1 + 2 = 3 \geq 3$};
+    % ----- right: start with the greedy algorithm -----
+    \node[titre] at (7.2, 1.1) {Start with the greedy algorithm\\(best known at the start: 3)};
+    \node[noeud] (r2) at (7.2, 0)    {start\\$f = 0 + 2 = 2 < 3$};
+    \node[coupe] (a2) at (7.2, -1.6) {$S_1$ (forced)\\$f = 1 + 2 = 3 \geq 3$};
     \draw[fleche] (r2) -- (a2);
     \node[font=\small\bfseries, text=red!70!black, align=center] at (7.2, -2.9)
-      {branche coupée :\\la solution du glouton (3) est optimale};
-    \node[font=\small] at (7.2, -6.1) {2 nœuds};
+      {branch cut:\\the greedy solution (3) is optimal};
+    \node[font=\small] at (7.2, -6.1) {2 nodes};
   \end{tikzpicture}
-  \caption{Branch \& Bound sur l'exemple. Chaque nœud indique
-    $f = g^* + h$ : sous-ensembles déjà choisis, plus le minimum qu'il faudra encore
-    ajouter. À gauche, la meilleure solution connue au départ (tous les sous-ensembles,
-    taille 5) est trop grande : $f$ ne l'atteint jamais et rien n'est coupé. À droite,
-    on part de la solution du glouton (taille 3) : dès le deuxième nœud, $f$ l'atteint
-    et la branche est abandonnée.}
+  \caption{Branch \& Bound on the example. Each node shows
+    $f = g^* + h$: subsets already chosen, plus the minimum that will still have to be
+    added. On the left, the best known solution at the start (all the subsets,
+    size 5) is too large: $f$ never reaches it and nothing is cut. On the right,
+    we start from the greedy solution (size 3): at the second node, $f$ reaches it
+    and the branch is abandoned.}
   \label{fig:bnb}
 \end{figure}
 
-\subsubsection{Programmation dynamique}
+\subsubsection{Dynamic programming}
 \label{sec:dp}
 
-Quand on construit une couverture en ajoutant les sous-ensembles un par un, des
-chemins différents mènent souvent à la même situation : prendre $S_1$ puis $S_2$, ou
-$S_2$ puis $S_1$, couvre exactement les mêmes éléments (figure~\ref{fig:dp}). Sans
-précaution, la suite du calcul est refaite pour chaque chemin. La programmation
-dynamique évite ce travail en mémorisant les résultats déjà calculés.
+When we build a cover by adding the subsets one by one, different
+paths often lead to the same state: taking $S_1$ then $S_2$, or
+$S_2$ then $S_1$, covers exactly the same elements (figure~\ref{fig:dp}). Without
+care, the rest of the computation is redone for each path. Dynamic
+programming avoids this work by remembering the results already computed.
 
-Une \emph{situation} (ou état) est l'ensemble des éléments déjà couverts. Pour une
-situation donnée, l'algorithme calcule le nombre minimal de sous-ensembles qu'il faut
-encore ajouter pour tout couvrir :
+A \emph{state} is the set of elements already covered. For a given
+state, the algorithm computes the minimum number of subsets that still have to
+be added to cover everything:
 \begin{itemize}
-  \item[--] si tous les éléments sont couverts, il n'en faut plus aucun ;
-  \item[--] sinon, il essaie chaque sous-ensemble qui apporte au moins un nouvel élément,
-    calcule (par le même procédé) ce qu'il faudrait ensuite, et garde le meilleur choix.
+  \item[--] if all the elements are covered, none is needed;
+  \item[--] otherwise, it tries each subset that brings at least one new element,
+    computes (by the same procedure) what would be needed next, and keeps the best choice.
 \end{itemize}
-Chaque résultat est rangé dans une table (\emph{mémoïsation}) : si la même situation se
-présente de nouveau, la réponse est lue dans la table au lieu d'être recalculée. C'est
-une programmation dynamique \emph{descendante} (\emph{top-down}), écrite comme une
-fonction récursive. Une fois l'optimum connu, l'algorithme reconstruit la solution en
-suivant, depuis la situation de départ, des choix qui mènent à l'optimum.
+Each result is stored in a table (\emph{memoization}): if the same state
+comes up again, the answer is read from the table instead of being recomputed. This is
+\emph{top-down} dynamic programming, written as a
+recursive function. Once the optimum is known, the algorithm rebuilds the solution by
+following, from the starting state, choices that lead to the optimum.
 
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
       etat/.style={draw, rounded corners, thick, align=center, font=\small, fill=blue!8},
       fleche/.style={-Stealth, thick}]
-    \node[etat] (vide) at (0, 0)    {aucun élément\\couvert};
+    \node[etat] (vide) at (0, 0)    {no element\\covered};
     \node[etat] (a)    at (4, 1.1)  {$\{1, 2, 3\}$};
     \node[etat] (b)    at (4, -1.1) {$\{4, 5\}$};
-    \node[etat, fill=green!15] (ab) at (8, 0) {$\{1, 2, 3, 4, 5\}$\\calculé une seule fois};
+    \node[etat, fill=green!15] (ab) at (8, 0) {$\{1, 2, 3, 4, 5\}$\\computed only once};
     \draw[fleche] (vide) -- node[above, sloped, font=\small] {$S_1$} (a);
     \draw[fleche] (vide) -- node[below, sloped, font=\small] {$S_2$} (b);
     \draw[fleche] (a)    -- node[above, sloped, font=\small] {$S_2$} (ab);
     \draw[fleche] (b)    -- node[below, sloped, font=\small] {$S_1$} (ab);
   \end{tikzpicture}
-  \caption{Deux chemins mènent à la même situation. La programmation dynamique ne la
-    résout qu'une fois et réutilise le résultat.}
+  \caption{Two paths lead to the same state. Dynamic programming solves it
+    only once and reuses the result.}
   \label{fig:dp}
 \end{figure}
 
-Le nombre de situations possibles est limité par le nombre de façons de couvrir une
-partie des éléments, soit $2^n$ au plus. La force brute dépend du nombre de
-sous-ensembles $m$, alors que la programmation dynamique dépend surtout du nombre
-d'éléments $n$. Elle est donc intéressante quand il y a peu d'éléments et beaucoup de
-sous-ensembles. Son point faible est la mémoire : chaque situation rencontrée est gardée
-dans la table.
+The number of possible states is limited by the number of ways to cover a
+part of the elements, that is, $2^n$ at most. Brute force depends on the number of
+subsets $m$, whereas dynamic programming depends mostly on the number of
+elements $n$. It is therefore useful when there are few elements and many
+subsets. Its weak point is memory: every state encountered is kept
+in the table.
 
-\subsection{Récapitulatif}
+\subsection{Summary}
 
 \begin{table}[htbp]
   \centering
   \small
   \begin{tabular}{p{3.2cm}p{1.8cm}p{6.2cm}p{2.6cm}}
     \toprule
-    \textbf{Méthode} & \textbf{Résultat} & \textbf{Idée} & \textbf{Paramètres} \\
+    \textbf{Method} & \textbf{Result} & \textbf{Idea} & \textbf{Parameters} \\
     \midrule
-    Glouton & approché & prend toujours le sous-ensemble de plus grand gain & aucun \\
-    Glouton aléatoire & approché & tire au hasard parmi les sous-ensembles de bon gain &
-      $\alpha$, nombre d'essais, graine \\
-    Recherche locale & approché & améliore la solution gloutonne tant qu'un voisin est
-      meilleur & aucun \\
-    Recuit simulé & approché & accepte parfois une moins bonne solution pour sortir des
-      optimums locaux & température, refroidissement, graine \\
-    Force brute & optimum & essaie les combinaisons par taille croissante & aucun \\
-    Branch \& Bound & optimum & arbre de recherche, abandonne les branches
-      sans espoir ; variante qui part de la solution du glouton & aucun \\
-    Programmation dynamique & optimum & mémorise le résultat de chaque situation
-      (éléments couverts) & aucun \\
+    Greedy & approximate & always takes the subset with the largest gain & none \\
+    Randomized greedy & approximate & draws at random among the subsets with a good gain &
+      $\alpha$, number of tries, seed \\
+    Local search & approximate & improves the greedy solution as long as a neighbor is
+      better & none \\
+    Simulated annealing & approximate & sometimes accepts a worse solution to leave
+      local optima & temperature, cooling, seed \\
+    Brute force & optimum & tries the combinations by increasing size & none \\
+    Branch \& Bound & optimum & search tree, abandons the hopeless
+      branches; variant that starts from the greedy solution & none \\
+    Dynamic programming & optimum & remembers the result of each state
+      (covered elements) & none \\
     \bottomrule
   \end{tabular}
-  \caption{Résumé des sept algorithmes.}
+  \caption{Summary of the seven algorithms.}
   \label{tab:recap-algos}
 \end{table}

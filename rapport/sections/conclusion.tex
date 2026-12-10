@@ -1,3 +1,65 @@
 \clearpage
 \section{Conclusion}
 \label{sec:conclusion}
+
+We implemented seven algorithms for the Minimum Set Cover Problem:
+three exact methods (brute force, dynamic programming,
+Branch \& Bound) and four heuristics (greedy, randomized greedy, local search,
+simulated annealing). The project let us apply the three solving approaches seen in class to a
+single problem: the greedy approach,
+Branch \& Bound and dynamic programming. The algorithms were written by five
+people, but all of them go through the same
+common framework, which times them and checks their solutions in the same way. The
+experimental campaign has 4,149 runs, on 165 random instances and on the
+26 benchmark instances of the USCP repository. None of the returned solutions was invalid.
+
+\paragraph{The exact methods.}
+The three exact methods do not struggle with the same things. Brute force slows down
+when the optimum grows, and dynamic programming when the number of elements
+increases: from 60 elements on, it no longer finishes any instance of series~B.
+Branch \& Bound solves the 35 instances of series~D
+($n = m = 100$) and proves the optimum of 9 benchmark instances (the 5 E instances and
+STS9 to STS45), whereas the two other methods solve only 2. What
+limits it is the proof: it often finds its best cover very early, then spends
+70 to 100\% of its time showing that there is no smaller one. This is why
+starting from the greedy solution saves only 8\% of the time on series~D.
+This variant is still useful when time is short: stopped by the limit,
+it never returns a cover larger than the greedy one, whereas the
+basic version does worse than greedy on the large CYC instances.
+
+\paragraph{The heuristics.}
+Simulated annealing has the smallest gap on all benchmark families and on the
+random series B and C, but it is the slowest heuristic: on the two
+largest STS instances, it reaches the limit of 120~seconds. Randomized greedy,
+which keeps the best of 10 constructions, sits between the two. It
+takes 10 to 30 times as long as greedy and does better than it on STS and CLR, but
+clearly worse on the very sparse instances of the CYC family. Local
+search improves greedy only a little, because it merely removes the redundant
+subsets. Greedy remains the fastest method. It stays within 4 to 6\% of the
+reference value on E, STS and CYC, but is 35\% away from it on CLR, the hardest
+family for all heuristics.
+
+\paragraph{Which method to choose.}
+The right choice depends mainly on the size of the instance and on the time available
+(table~\ref{tab:choix}). On a small instance, Branch \& Bound gives the optimum
+and its proof in a few milliseconds. On a medium instance such as E, it still proves
+the optimum in a few seconds, but simulated annealing and randomized greedy often
+find it much faster, without proof. On a large instance, no exact method
+finishes: greedy gives a solution in less than 2~seconds, and simulated
+annealing improves it if we can wait.
+
+\paragraph{Directions for future work.}
+Several extensions follow from the limits of the study
+(section~\ref{sec:ana-limites}). Since the optimality proof takes most of the time
+of Branch \& Bound, we should look for a stronger lower bound, which cuts more
+branches, rather than a better starting solution. The parameters of
+simulated annealing were not tuned; tuning them on the random series, as was done
+for randomized greedy, could reduce its time on large instances. Finally, a
+longer time limit would show whether Branch \& Bound ends up proving
+the optimum of STS81, whose value it has already found.
+
+As for the organization of the project, the common framework written at the start of the project
+helped us a lot: everyone could work on their own algorithm without worrying about
+timing or checking. The main delay, on Branch \& Bound, pushed back
+the experiments by one week, but the full campaign still ran on the planned dates
+(section~\ref{sec:planning}).

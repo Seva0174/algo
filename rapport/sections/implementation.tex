@@ -1,19 +1,20 @@
 \clearpage
-\section{Implémentation}
+\section{Implementation}
 \label{sec:impl}
 
-Nos sept algorithmes ont été écrits par cinq personnes différentes. Pour que leur
-comparaison ait un sens, ils doivent tous être lancés, chronométrés et vérifiés
-\emph{exactement de la même façon}. Nous avons donc d'abord écrit un cadre commun ;
-chaque algorithme n'en est qu'une pièce, qui se branche dessus.
+Our seven algorithms were written by five different people. For their comparison to
+mean anything, they must all be run, timed and checked
+\emph{in exactly the same way}. So we first wrote a common framework;
+each algorithm is only one piece that plugs into it.
 
-\subsection{Choix généraux}
+\subsection{General choices}
 
-Le code est écrit en Python (version 3.9 ou plus récente) et n'utilise que la
-bibliothèque standard : il n'y a rien à installer en plus de Python. Chaque fichier
-commence par une description de son rôle, et le code est commenté en anglais.
+The code is written in Python (version 3.9 or newer) and uses only the
+standard library: nothing has to be installed besides Python. Each file
+starts with a description of its role. The comments are in French or in English
+depending on the author, mostly in French.
 
-La figure~\ref{fig:arbo} montre l'organisation du dépôt, simplifiée.
+Figure~\ref{fig:arbo} shows the organization of the repository, simplified.
 
 \begin{figure}[htbp]
   \centering
@@ -21,24 +22,24 @@ La figure~\ref{fig:arbo} montre l'organisation du dépôt, simplifiée.
     \dirtree{%
       .1 /.
       .2 setcover/.
-      .3 algorithms/\DTcomment{un fichier par méthode, plus base.py et example.py}.
-      .3 instance.py, io.py, solution.py, runner.py\DTcomment{le cadre commun}.
-      .3 generator.py, benchmarks.py, analysis.py\DTcomment{instances et analyse}.
-      .3 \_\_main\_\_.py\DTcomment{la ligne de commande}.
-      .2 tests/\DTcomment{tests unitaires}.
-      .2 doc/\DTcomment{notes des membres sur leurs algorithmes}.
-      .2 DOCUMENTATION.md\DTcomment{documentation du code}.
+      .3 algorithms/\DTcomment{one file per method, plus base.py and example.py}.
+      .3 instance.py, io.py, solution.py, runner.py\DTcomment{the common framework}.
+      .3 generator.py, benchmarks.py, analysis.py\DTcomment{instances and analysis}.
+      .3 \_\_main\_\_.py\DTcomment{the command line}.
+      .2 tests/\DTcomment{unit tests}.
+      .2 doc/\DTcomment{members' notes on their algorithms}.
+      .2 DOCUMENTATION.md\DTcomment{code documentation}.
     }
   \end{minipage}
-  \caption{Organisation simplifiée du dépôt.}
+  \caption{Simplified organization of the repository.}
   \label{fig:arbo}
 \end{figure}
 
-\subsection{Architecture commune}
+\subsection{Common architecture}
 \label{sec:archi}
 
-La figure~\ref{fig:archi} montre le parcours complet d'une exécution, du fichier
-d'instance jusqu'aux graphiques.
+Figure~\ref{fig:archi} shows the complete path of a run, from the instance file
+to the charts.
 
 \begin{figure}[H]
   \centering
@@ -47,141 +48,142 @@ d'instance jusqu'aux graphiques.
                     text width=2.3cm, font=\small},
       fleche/.style={-Stealth, thick},
       etiquette/.style={font=\scriptsize\itshape, align=center}]
-    % Ligne principale
-    \node[boite, fill=gray!15]   (fich)   at (0, 0)    {Fichier texte};
-    \node[boite, fill=blue!10]   (io)     at (3.2, 0)  {\texttt{io}\\ lecture et conversion};
-    \node[boite, fill=blue!10]   (inst)   at (6.4, 0)  {Objet\\ \texttt{Instance}};
-    \node[boite, fill=green!12]  (runner) at (9.6, 0)  {\texttt{runner}\\ chronomètre, écart};
-    \node[boite, fill=gray!15]   (csv)    at (12.8, 0) {Ligne du fichier CSV};
-    % Au-dessus et au-dessous du runner
-    \node[boite, fill=green!12, text width=2.9cm]  (verif)  at (9.6, 2.3)  {\texttt{solution.verify}\\ vérification};
-    \node[boite, fill=orange!15] (algo)   at (9.6, -2.3) {Algorithme\\ \texttt{solve}};
-    % Analyse sous le CSV
-    \node[boite, fill=gray!15]   (ana)    at (12.8, -2.3) {\texttt{analyze}\\ graphiques};
-    % Flèches de la ligne principale
+    % Main line
+    \node[boite, fill=gray!15]   (fich)   at (0, 0)    {Text file};
+    \node[boite, fill=blue!10]   (io)     at (3.2, 0)  {\texttt{io}\\ reading and conversion};
+    \node[boite, fill=blue!10]   (inst)   at (6.4, 0)  {\texttt{Instance}\\ object};
+    \node[boite, fill=green!12]  (runner) at (9.6, 0)  {\texttt{runner}\\ timer, gap};
+    \node[boite, fill=gray!15]   (csv)    at (12.8, 0) {CSV file row};
+    % Above and below the runner
+    \node[boite, fill=green!12, text width=2.9cm]  (verif)  at (9.6, 2.3)  {\texttt{solution.verify}\\ verification};
+    \node[boite, fill=orange!15] (algo)   at (9.6, -2.3) {Algorithm\\ \texttt{solve}};
+    % Analysis below the CSV
+    \node[boite, fill=gray!15]   (ana)    at (12.8, -2.3) {\texttt{analyze}\\ charts};
+    % Arrows of the main line
     \draw[fleche] (fich) -- (io);
     \draw[fleche] (io) -- (inst);
     \draw[fleche] (inst) -- (runner);
     \draw[fleche] (runner) -- (csv);
     \draw[fleche] (csv) -- (ana);
-    % Aller-retour avec l'algorithme
+    % Round trip with the algorithm
     \draw[fleche] ([xshift=-4mm]runner.south) -- ([xshift=-4mm]algo.north)
-      node[etiquette, midway, left] {instance\\ et \texttt{ctx}};
+      node[etiquette, midway, left] {instance\\ and \texttt{ctx}};
     \draw[fleche] ([xshift=4mm]algo.north) -- ([xshift=4mm]runner.south)
-      node[etiquette, midway, right] {liste des\\ sous-ensembles};
-    % Aller-retour avec la vérification
+      node[etiquette, midway, right] {list of\\ subsets};
+    % Round trip with the verification
     \draw[fleche] ([xshift=-4mm]runner.north) -- ([xshift=-4mm]verif.south)
       node[etiquette, midway, left] {solution};
     \draw[fleche] ([xshift=4mm]verif.south) -- ([xshift=4mm]runner.north)
-      node[etiquette, midway, right] {valide ?\\ taille};
+      node[etiquette, midway, right] {valid?\\ size};
   \end{tikzpicture}
-  \caption{Parcours d'une exécution complète. Le \texttt{runner} est au centre : il
-    appelle l'algorithme, fait vérifier sa réponse, puis écrit le résultat.}
+  \caption{Path of a complete run. The \texttt{runner} is at the center: it
+    calls the algorithm, has its answer checked, then writes the result.}
   \label{fig:archi}
 \end{figure}
 
-\paragraph{Lecture des instances.}
-Le module \texttt{io} lit un fichier d'instance (format OR-Library ou format des
-instances de Steiner) et transforme ce texte en un objet \texttt{Instance}. 
+\paragraph{Reading instances.}
+The \texttt{io} module reads an instance file (OR-Library format or the format of the
+Steiner instances) and turns this text into an \texttt{Instance} object.
 
-\paragraph{L'objet \texttt{Instance}.}
-C'est une classe simple, décrite dans le tableau~\ref{tab:instance}. Sur l'exemple de
-la figure~\ref{fig:exemple}, la case de l'élément~4 dans \texttt{covering} ne contient
-que $S_2$. La même instance sert à toutes les exécutions : aucun algorithme ne la
-modifie.
+\paragraph{The \texttt{Instance} object.}
+This is a simple class, described in table~\ref{tab:instance}. On the example of
+figure~\ref{fig:exemple}, the entry of element~4 in \texttt{covering} contains
+only $S_2$. The same instance is used by all runs: no algorithm
+modifies it.
 
 \begin{table}[H]
   \centering
   \small
   \begin{tabular}{l>{\raggedright\arraybackslash}p{10cm}}
     \toprule
-    \multicolumn{2}{l}{\textbf{Attributs}} \\
+    \multicolumn{2}{l}{\textbf{Attributes}} \\
     \midrule
-    \texttt{n}, \texttt{m}  & nombre d'éléments et nombre de sous-ensembles \\
-    \texttt{name}           & nom de l'instance (par exemple \texttt{E.1}) \\
-    \texttt{subsets}        & pour chaque sous-ensemble, l'ensemble de ses éléments \\
-    \texttt{covering}       & pour chaque élément, la liste des sous-ensembles qui le
-                              contiennent (calculée une seule fois, à la création) \\
+    \texttt{n}, \texttt{m}  & number of elements and number of subsets \\
+    \texttt{name}           & name of the instance (for example \texttt{E.1}) \\
+    \texttt{subsets}        & for each subset, the set of its elements \\
+    \texttt{covering}       & for each element, the list of the subsets that contain
+                              it (computed only once, at creation) \\
     \midrule
-    \multicolumn{2}{l}{\textbf{Méthodes}} \\
+    \multicolumn{2}{l}{\textbf{Methods}} \\
     \midrule
-    \texttt{uncoverable()}  & éléments contenus dans aucun sous-ensemble \\
-    \texttt{is\_feasible()} & vrai si une couverture existe (aucun élément isolé) \\
-    \texttt{nnz()}          & somme des tailles de tous les sous-ensembles \\
-    \texttt{density()}      & densité : \texttt{nnz()} divisé par $n \times m$ \\
-    \texttt{stats()}        & résumé : $n$, $m$, densité, tailles des sous-ensembles\dots \\
+    \texttt{uncoverable()}  & elements contained in no subset \\
+    \texttt{is\_feasible()} & true if a cover exists (no isolated element) \\
+    \texttt{nnz()}          & sum of the sizes of all subsets \\
+    \texttt{density()}      & density: \texttt{nnz()} divided by $n \times m$ \\
+    \texttt{stats()}        & summary: $n$, $m$, density, sizes of the subsets\dots \\
     \bottomrule
   \end{tabular}
-  \caption{Attributs et méthodes de la classe \texttt{Instance}.}
+  \caption{Attributes and methods of the \texttt{Instance} class.}
   \label{tab:instance}
 \end{table}
 
-\paragraph{L'interface \texttt{Algorithm}.}
-Tous les algorithmes héritent d'une même classe de base, \texttt{Algorithm}. Elle fixe
-ce que chacun doit fournir : un nom (utilisé en ligne de commande), l'indication
-«~exact~» ou «~approché~», et une méthode \texttt{solve}, qui contient l'algorithme
-lui-même. Cette méthode renvoie seulement la liste des sous-ensembles choisis :
-l'algorithme ne mesure pas son temps et ne vérifie pas sa solution.
+\paragraph{The \texttt{Algorithm} interface.}
+All algorithms inherit from the same base class, \texttt{Algorithm}. It sets
+what each one must provide: a name (used on the command line), a flag saying
+``exact'' or ``approximate'', and a \texttt{solve} method, which contains the algorithm
+itself. This method only returns the list of the chosen subsets:
+the algorithm does not measure its time and does not check its solution.
 
-\paragraph{Le \texttt{runner}.}
-C'est lui qui fait tout le reste, de la même façon pour les sept méthodes. Il lance le
-chronomètre, appelle \texttt{solve}, puis arrête le chronomètre. Il fait ensuite
-vérifier la solution (section~\ref{sec:fiabilite}) et calcule l'écart à la valeur de
-référence de l'instance, en pourcentage. Enfin, il écrit une ligne dans un fichier CSV
-avec, entre autres, le nom de l'instance, l'algorithme, la graine, le statut, la taille
-de la couverture, le temps et l'écart.
+\paragraph{The \texttt{runner}.}
+It does everything else, in the same way for the seven methods. It starts the
+timer, calls \texttt{solve}, then stops the timer. It then has the solution
+checked (section~\ref{sec:fiabilite}) and computes the gap to the
+reference value of the instance, as a percentage. Finally, it writes a row in a CSV file
+with, among other things, the name of the instance, the algorithm, the seed, the status, the size
+of the cover, the time and the gap.
 
-\paragraph{Le contexte d'exécution \texttt{ctx}.}
-À chaque exécution, le \texttt{runner} crée un objet \texttt{RunContext} et le donne à
-\texttt{solve}. Cet objet met quatre outils à la disposition de l'algorithme :
+\paragraph{The run context \texttt{ctx}.}
+For each run, the \texttt{runner} creates a \texttt{RunContext} object and gives it to
+\texttt{solve}. This object provides four tools to the algorithm:
 \begin{itemize}
-  \item[--] \texttt{ctx.rng} : un générateur de nombres aléatoires initialisé avec une
-    graine. Avec la même graine, un algorithme aléatoire donne toujours le même
-    résultat, ce qui rend les expériences reproductibles.
-  \item[--] \texttt{ctx.check\_time()} : la limite de temps est \emph{coopérative}.
-    L'algorithme appelle cette fonction dans ses boucles, et elle l'arrête si le temps
-    est écoulé.
-  \item[--] \texttt{ctx.improve(solution)} : l'algorithme y dépose chaque meilleure
-    solution trouvée. Si le temps est écoulé, le \texttt{runner} récupère cette
-    solution au lieu de ne rien rendre.
-  \item[--] \texttt{ctx.stats} : des compteurs libres (nombre de nœuds explorés,
-    nombre de combinaisons testées\dots), recopiés dans le fichier CSV.
+  \item[--] \texttt{ctx.rng}: a random number generator initialized with a
+    seed. With the same seed, a randomized algorithm always gives the same
+    result, which makes the experiments reproducible.
+  \item[--] \texttt{ctx.check\_time()}: the time limit is \emph{cooperative}.
+    The algorithm calls this function in its loops, and it stops the algorithm if time
+    is up.
+  \item[--] \texttt{ctx.improve(solution)}: the algorithm stores each new best
+    solution there. If time is up, the \texttt{runner} takes this
+    solution instead of returning nothing.
+  \item[--] \texttt{ctx.stats}: free counters (number of nodes explored,
+    number of combinations tested\dots), copied into the CSV file.
 \end{itemize}
 
-\paragraph{Statut d'une exécution.}
-Chaque exécution reçoit l'un des quatre statuts du tableau~\ref{tab:statuts}. Une
-erreur dans un algorithme est attrapée par le \texttt{runner} : elle est notée dans le
-CSV, mais n'arrête pas le reste de la campagne d'expériences.
+\paragraph{Status of a run.}
+Each run receives one of the four statuses of table~\ref{tab:statuts}. An
+error in an algorithm is caught by the \texttt{runner}: it is noted in the
+CSV, but does not stop the rest of the experimental campaign.
 
 \begin{table}[H]
   \centering
   \begin{tabular}{ll}
     \toprule
-    \textbf{Statut} & \textbf{Signification} \\
+    \textbf{Status} & \textbf{Meaning} \\
     \midrule
-    \texttt{ok}         & l'algorithme a terminé et sa solution est valide \\
-    \texttt{timeout}    & la limite de temps est atteinte ; on garde la meilleure solution déposée \\
-    \texttt{infeasible} & l'algorithme a terminé, mais sa solution ne couvre pas tout \\
-    \texttt{error}      & l'algorithme s'est arrêté sur une erreur \\
+    \texttt{ok}         & the algorithm finished and its solution is valid \\
+    \texttt{timeout}    & the time limit is reached; we keep the best solution stored \\
+    \texttt{infeasible} & the algorithm finished, but its solution does not cover everything \\
+    \texttt{error}      & the algorithm stopped on an error \\
     \bottomrule
   \end{tabular}
-  \caption{Les quatre statuts possibles d'une exécution.}
+  \caption{The four possible statuses of a run.}
   \label{tab:statuts}
 \end{table}
 
-\subsection{Ajouter un nouvel algorithme}
+\subsection{Adding a new algorithm}
 \label{sec:ajout}
 
-Les algorithmes disponibles sont rangés dans un \emph{registre}, un dictionnaire qui
-associe un nom à une classe. Pour ajouter une méthode, il suffit :
+The available algorithms are kept in a \emph{registry}, a dictionary that
+maps a name to a class. To add a method, three steps are enough:
 \begin{enumerate}
-  \item de copier le modèle \texttt{example.py} et de lui donner un nom ;
-  \item d'écrire sa méthode \texttt{solve} ;
-  \item d'importer le nouveau fichier dans \texttt{algorithms/\_\_init\_\_.py}.
+  \item copy the template \texttt{example.py} and give it a name;
+  \item write its \texttt{solve} method;
+  \item import the new file in \texttt{algorithms/\_\_init\_\_.py}.
 \end{enumerate}
-La ligne \texttt{@register} placée au-dessus de la classe l'inscrit dans le registre.
-La méthode est alors utilisable dans toutes les commandes, sans rien changer d'autre.
-Le modèle, présenté ci-dessous, choisit simplement tous les sous-ensembles :
+The \texttt{@register} line placed above the class adds it to the registry.
+The method can then be used in all commands, without changing anything else.
+The template, shown below with its comments translated into English, simply chooses
+all the subsets:
 
 \noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
@@ -203,77 +205,79 @@ class AlgoExemple(Algorithm):   # 2. inherits from Algorithm
 \end{minipage}
 \medskip
 
-Les sept méthodes ont été écrites séparément par les membres du groupe et branchées de
-cette façon. La commande \texttt{python3 -m setcover list} affiche neuf noms : les sept
-méthodes, le modèle \texttt{example} et la variante \texttt{bnb-greedy}.
+The seven methods were written separately by the members of the group and plugged in
+this way. The command \texttt{python3 -m setcover list} shows nine names: the seven
+methods, the \texttt{example} template and the \texttt{bnb-greedy} variant.
 
-La variante \texttt{bnb-greedy}, le Branch \& Bound qui part de la solution du glouton
-(section~\ref{sec:bnb}), est une classe fille de la version de base.
-Elle ne remplace qu'une seule méthode, celle qui donne la solution de départ, et y
-appelle le glouton. Cela tient en quelques lignes, et la variante est aussitôt
-disponible pour les tests et les expériences.
+The \texttt{bnb-greedy} variant, the Branch \& Bound that starts from the greedy solution
+(section~\ref{sec:bnb}), is a child class of the base version.
+It replaces only one method, the one that gives the starting solution, and calls
+the greedy algorithm there. This takes a few lines, and the variant is immediately
+available for the tests and the experiments.
 
-\subsection{Fiabilité des résultats}
+\subsection{Reliability of the results}
 \label{sec:fiabilite}
 
-\paragraph{Une vérification indépendante.}
-Après chaque exécution, le \texttt{runner} confie la liste rendue à la fonction
-\texttt{verify} (module \texttt{solution}), écrite à part des algorithmes. Elle recompte,
-élément par élément, combien de sous-ensembles choisis couvrent chaque élément. Elle
-repère les numéros de sous-ensembles invalides, les doublons, les éléments non couverts
-et les sous-ensembles inutiles (dont tous les éléments sont déjà couverts par d'autres).
-La taille retenue est le nombre de sous-ensembles distincts. Une solution qui ne couvre
-pas tout reçoit le statut \texttt{infeasible} et n'est jamais comptée comme un
-résultat.
+\paragraph{An independent check.}
+After each run, the \texttt{runner} hands the returned list to the function
+\texttt{verify} (module \texttt{solution}), written separately from the algorithms. It recounts,
+element by element, how many chosen subsets cover each element. It
+spots invalid subset numbers, duplicates, uncovered elements
+and useless subsets (whose elements are all already covered by others).
+The size kept is the number of distinct subsets. A solution that does not cover
+everything receives the status \texttt{infeasible} and is never counted as a
+result.
 
-\paragraph{Des résultats comparables.}
-Comme tout passe par le même \texttt{runner}, tous les algorithmes sont mesurés avec le
-même chronomètre, la même limite de temps, la même vérification et le même calcul
-d'écart. Lors des répétitions, les mêmes graines sont utilisées pour tous les
-algorithmes. Le choix des valeurs de référence (optimum prouvé ou meilleure solution
-connue) est décrit dans la section~\ref{sec:protocole}.
+\paragraph{Comparable results.}
+Since everything goes through the same \texttt{runner}, all algorithms are measured with the
+same timer, the same time limit, the same check and the same gap
+computation. In repeated runs, the same seeds are used for all
+algorithms. The choice of reference values (proven optimum or best known
+solution) is described in section~\ref{sec:protocole}.
 
-\paragraph{Tests unitaires.}
-Le dossier \texttt{tests/} contient 36 tests, écrits avec le module standard
-\texttt{unittest}, qui passent tous. Ils vérifient en particulier que :
+\paragraph{Unit tests.}
+The \texttt{tests/} folder contains 36 tests, written with the standard module
+\texttt{unittest}, which all pass. They check in particular that:
 \begin{itemize}
-  \item[--] les méthodes exactes trouvent toutes la même taille, égale à l'optimum, sur
-    des petites instances aléatoires et sur les instances de référence dont l'optimum
-    est connu. Sur les instances aléatoires, l'optimum est calculé par une énumération
-    écrite à part, indépendante des algorithmes testés ;
-  \item[--] les heuristiques ne trouvent jamais une couverture plus petite que
-    l'optimum, ce qui révélerait une erreur ;
-  \item[--] un algorithme aléatoire lancé deux fois avec la même graine donne le même
-    résultat ;
-  \item[--] le \texttt{runner} réagit correctement à un dépassement de temps, à une
-    solution invalide et à une erreur ;
-  \item[--] une instance écrite dans un fichier puis relue est identique à l'originale.
+  \item[--] the exact methods all find the same size, equal to the optimum, on
+    small random instances and on the benchmark instances whose optimum
+    is known. On random instances, the optimum is computed by a separately
+    written enumeration, independent of the tested algorithms;
+  \item[--] the heuristics never find a cover smaller than
+    the optimum, which would reveal an error;
+  \item[--] a randomized algorithm run twice with the same seed gives the same
+    result;
+  \item[--] the \texttt{runner} reacts correctly to a timeout, to an invalid
+    solution and to an error;
+  \item[--] an instance written to a file and read back is identical to the original.
 \end{itemize}
 
-\subsection{Outils autour du cadre}
+\subsection{Tools around the framework}
 
-\paragraph{Ligne de commande.}
-Tout s'utilise avec la commande \texttt{python3 -m setcover}, suivie d'une action :
+\paragraph{Command line.}
+Everything is used with the command \texttt{python3 -m setcover}, followed by an action:
 \begin{itemize}
-  \item[--] \texttt{list} : affiche les algorithmes et les instances de référence ;
-  \item[--] \texttt{info} : affiche les caractéristiques d'une instance ;
-  \item[--] \texttt{solve} : résout une instance avec un algorithme ;
-  \item[--] \texttt{verify} : vérifie un fichier de solution ;
-  \item[--] \texttt{generate} : crée des instances aléatoires
-    (section~\ref{sec:protocole}) ;
-  \item[--] \texttt{bench} : lance une campagne d'expériences et remplit un fichier CSV ;
-  \item[--] \texttt{analyze} : résume un fichier CSV et trace les graphiques.
+  \item[--] \texttt{list}: shows the algorithms and the benchmark instances;
+  \item[--] \texttt{info}: shows the characteristics of an instance;
+  \item[--] \texttt{solve}: solves an instance with an algorithm;
+  \item[--] \texttt{verify}: checks a solution file;
+  \item[--] \texttt{generate}: creates random instances
+    (section~\ref{sec:protocole});
+  \item[--] \texttt{bench}: runs an experimental campaign and fills a CSV file;
+  \item[--] \texttt{analyze}: summarizes a CSV file and draws the charts.
 \end{itemize}
-Les commandes exactes pour reproduire nos résultats sont données en
-annexe~\ref{app:reproduction}.
+The exact commands to reproduce our results are given in
+appendix~\ref{app:reproduction}.
 
-\paragraph{Analyse.}
-Le module \texttt{analysis} regroupe les lignes du CSV, calcule les moyennes et les
-écarts-types, et produit les graphiques au format SVG, avec des barres d'erreur, sans
-aucune bibliothèque externe.
+\paragraph{Analysis.}
+The \texttt{analysis} module groups the rows of the CSV, computes the means and the
+standard deviations, and produces the charts in SVG format, with error bars, without
+any external library.
 
 \paragraph{Documentation.}
-Le fichier \texttt{DOCUMENTATION.md} décrit le code en détail : prise en main, rôle de
-chaque module, écriture d'un nouvel algorithme, formats de fichiers, tests et questions
-fréquentes. Le dossier \texttt{doc/} contient en plus les notes écrites par les membres
-sur leurs algorithmes.
+The file \texttt{DOCUMENTATION.md} describes the code in detail: getting started, role of
+each module, writing a new algorithm, file formats, tests and frequently asked
+questions. The \texttt{doc/} folder also contains notes written by the members on five
+algorithms (brute force, greedy, randomized greedy, local search and
+Branch \& Bound); simulated annealing and dynamic programming are explained
+by the comments of their own file.

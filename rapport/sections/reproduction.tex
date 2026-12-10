@@ -1,5 +1,137 @@
 \clearpage
-\section{Installation et exécution}
+\section{Installation and execution}
 \label{app:reproduction}
 
-% Commandes pour reproduire tous les résultats, emplacement des données et CSV.
+This appendix explains how to install the project, use it on an instance, and
+rerun the whole experimental campaign to reproduce the results of the report. All
+commands are run from the root of the archive. Each step also has a
+shortcut in the \texttt{Makefile}; the \texttt{make} command alone prints the list
+of these shortcuts.
+
+% ---------------------------------------------------------------------------
+\subsection{Requirements}
+
+\begin{itemize}
+  \item[--] \textbf{Python 3.9 or later.} The algorithm code (folder
+    \texttt{setcover/}) uses only the standard library: there is nothing to
+    install. Our experiments were run with Python~3.12.
+  \item[--] \textbf{Pillow}, only to draw the charts of
+    \texttt{experiments/final/}: \texttt{python3 -m pip install pillow}, or the
+    package \texttt{python3-pil} on Ubuntu and Debian. The script looks for an
+    Arial font (macOS, Windows), Liberation Sans or DejaVu Sans (Linux).
+  \item[--] \textbf{make}, optional, for the \texttt{Makefile} shortcuts.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\subsection{Archive contents}
+
+\begin{center}
+  \begin{minipage}{0.9\textwidth}
+    \dirtree{%
+      .1 /.
+      .2 setcover/\DTcomment{the code: common framework and algorithms}.
+      .2 tests/\DTcomment{unit tests}.
+      .2 USPC-instances/\DTcomment{the 26 benchmark instances (USCP repository)}.
+      .2 generated/final/\DTcomment{the 165 random instances of series A to D}.
+      .2 experiments/final/\DTcomment{campaign scripts and results}.
+      .3 run.sh\DTcomment{runs the whole campaign}.
+      .3 analyze.py, charts.py\DTcomment{tables and charts}.
+      .3 tune\_greedy\_random.py\DTcomment{tuning of randomized greedy}.
+      .3 raw/\DTcomment{one CSV file per group of runs}.
+      .3 charts/, summary.md\DTcomment{charts and tables produced}.
+      .2 doc/\DTcomment{brief and members' notes on their algorithms}.
+      .2 rapport.pdf\DTcomment{this report}.
+      .2 README.md, DOCUMENTATION.md\DTcomment{getting started and code documentation}.
+      .2 Makefile\DTcomment{shortcuts for the commands of this appendix}.
+    }
+  \end{minipage}
+\end{center}
+
+The CSV files in \texttt{experiments/final/raw/} are the ones used in this report. They
+make it possible to redo all the tables and charts without rerunning the computations
+(section~\ref{app:analyse}).
+
+% ---------------------------------------------------------------------------
+\subsection{Checking the installation}
+
+\begin{lstlisting}[language=bash]
+python3 -m unittest discover -s tests   # make test: all 36 tests must pass
+python3 -m setcover list                # make list: algorithms and instances
+\end{lstlisting}
+
+% ---------------------------------------------------------------------------
+\subsection{Using an algorithm}
+
+The \texttt{solve} command runs an algorithm on an instance, verifies the solution and
+prints its size, its time and its gap to the reference value. The option
+\texttt{--show} also prints the chosen subsets (numbered from 1):
+
+\begin{lstlisting}[language=bash]
+python3 -m setcover solve -a greedy STS9 --show     # make exemple
+python3 -m setcover solve -a bnb E.1 -t 120          # time limit of 120 s
+python3 -m setcover solve -a sa CLR10 --seed 3       # seed 3
+\end{lstlisting}
+
+An instance can be given by its name (\texttt{E.1}, \texttt{CLR10},
+\texttt{CYC6}, \texttt{STS27}), by a whole family (\texttt{E}, \texttt{CLR},
+\texttt{CYC}, \texttt{STS}) or by a file path. The algorithm names are
+\texttt{bruteforce}, \texttt{dynamicprogramming}, \texttt{bnb}, \texttt{bnb-greedy},
+\texttt{greedy}, \texttt{greedy-random}, \texttt{local-search} and \texttt{sa}.
+
+The shortcut \texttt{make solve} does the same thing: you choose the algorithm and
+the instance, and, if needed, the time limit (120~seconds by default) and the seed
+(0 by default). It always prints the chosen subsets.
+
+\begin{lstlisting}[language=bash]
+make solve ALGO=bnb INST=E.1
+make solve ALGO=sa INST=CLR10 GRAINE=3 LIMITE=60
+\end{lstlisting}
+
+To create other random instances and run a small campaign:
+
+\begin{lstlisting}[language=bash]
+python3 -m setcover generate -n 20 -m 30 -p 0.15 --count 5 -o generated/essai
+python3 -m setcover bench -a greedy -a bnb generated/essai -t 60 \
+        -o results/essai.csv
+\end{lstlisting}
+
+% ---------------------------------------------------------------------------
+\subsection{Redoing the tables and charts}
+\label{app:analyse}
+
+From the provided CSV files, the first command recomputes all the
+tables and charts in a few seconds, written in the folder \texttt{experiments/final/}
+(file \texttt{summary.md} and folder \texttt{charts/}):
+
+\begin{lstlisting}[language=bash]
+python3 experiments/final/analyze.py               # make analyse
+python3 experiments/final/tune_greedy_random.py    # make reglage (about 15 s)
+\end{lstlisting}
+
+% ---------------------------------------------------------------------------
+\subsection{Rerunning the whole campaign}
+
+The script \texttt{run.sh} regenerates the 165 random instances (with the same
+seeds, hence identical), then performs all the runs described in
+section~\ref{sec:protocole}: limit of 120~seconds, 10 seeds for the randomized
+algorithms, 5 runs in parallel. Before starting, it moves the old
+results into a folder \texttt{raw\_old\_<date>/}, so as not to mix them with the
+new ones.
+
+\begin{lstlisting}[language=bash]
+sh experiments/final/run.sh                # make campagne (does both)
+python3 experiments/final/analyze.py
+\end{lstlisting}
+
+On our machine (section~\ref{sec:conditions}), the campaign was run in three
+parts, for a total of about 1~h~20~min: the main campaign (57~minutes), then two
+additions, one for the Branch \& Bound variant (16~minutes) and the other for
+randomized greedy after its tuning (8~minutes). The script \texttt{run.sh} now
+contains all three. The two settings at the top of the script, \texttt{LIMIT} (time
+limit) and \texttt{JOBS} (number of runs in parallel), can be adapted to
+another machine; \texttt{JOBS} must not exceed the number of physical cores.
+
+The measured times depend on the machine: on another computer, they will be
+different, but the cover sizes found will be the same for the deterministic
+algorithms, and for the randomized algorithms with the same seeds.
+Only the runs close to the time limit may give a different result.

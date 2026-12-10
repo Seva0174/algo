@@ -1,7 +1,449 @@
-\section{Résultats}
+\clearpage
+\section{Results}
 \label{sec:resultats}
 
-% Courbes, tableaux, barres d'erreur pour les exécutions répétées.
+This section presents the measurements of the campaign described in
+section~\ref{sec:protocole}. We start with the random instances, where the optimum
+is known everywhere, then move on to the benchmark instances. The overall interpretation
+(which method to choose, and for which type of instance) is given in
+section~\ref{sec:analyse}.
 
-\subsection{Instances aléatoires}
-\subsection{Benchmarks}
+On the charts, \emph{bnb} is the basic Branch \& Bound and \emph{bnb-greedy}
+is its variant that starts from the greedy solution (called ``B\&B + greedy'' in the
+tables). Both versions are evaluated on the same instances. \emph{series m},
+\emph{series n} and \emph{series density} are series A, B and C. Times are
+on a logarithmic scale: each tick is a time multiplied by 10. The
+red line marks the 120-second limit. A missing point means that at least one
+of the 5 instances of the point was not solved within the limit.
+
+% ---------------------------------------------------------------------------
+\subsection{Exact methods on random instances}
+\label{sec:res-exactes-alea}
+
+The exact methods (brute force, dynamic programming and the two versions of
+Branch \& Bound) find the same cover size on all the instances
+they finish. We therefore compare only their running time. Table~\ref{tab:res-exactes}
+gives the values of the most telling points; figures~\ref{fig:exact-m}
+to~\ref{fig:exact-p} show the full series.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{llrrrrc}
+    \toprule
+    \textbf{Series} & \textbf{Point} & \textbf{Brute force} & \textbf{DP}
+      & \textbf{B\&B} & \textbf{B\&B + greedy} & \textbf{Mean optimum} \\
+    \midrule
+    A & $m = 10$  & 0.5~ms   & 1.3~ms  & 0.1~ms & 0.1~ms & 6.0 \\
+      & $m = 200$ & 114~ms   & 627~ms  & 4.2~ms & 2.0~ms & 3.0 \\
+    \addlinespace
+    B & $n = 10$  & 97~ms    & 16~ms   & 0.2~ms & 0.1~ms & 4.6 \\
+      & $n = 40$  & 27.8~s   & 59.2~s  & 0.8~ms & 0.6~ms & 9.2 \\
+      & $n = 60$  & 4/5 solved & 0/5 solved & 1.3~ms & 1.1~ms & 10.6 \\
+      & $n = 100$ & 0/5 solved  & 0/5 solved & 1.4~ms & 1.1~ms & 13.2 \\
+    \addlinespace
+    C & $p = 0.3$  & 0.4~ms & 14~ms & 0.1~ms & 0.1~ms & 2.8 \\
+      & $p = 0.15$ & 19~ms  & 17~ms & 0.1~ms & 0.1~ms & 5.2 \\
+      & $p = 0.08$ & 884~ms & 37~ms & 0.2~ms & 0.2~ms & 7.8 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Mean time of the exact methods on the 5 instances of a point. When a
+    method does not solve all 5 instances within the 120-second limit, we give
+    the number of instances solved. The mean optimum is the mean size of the
+    optimal cover over the 5 instances.}
+  \label{tab:res-exactes}
+\end{table}
+
+\paragraph{Series A: the number of subsets $m$ varies.}
+When $m$ goes from 10 to 200, dynamic programming slows down steadily, from
+1.3~ms to 627~ms (figure~\ref{fig:exact-m}). Brute force, on the other hand, stays under 0.2~seconds
+even though the number of possible combinations explodes. The reason can be seen in the
+last column of table~\ref{tab:res-exactes}: with more subsets, it is
+easier to cover everything, and the mean optimum drops from 6 to 3. Since brute force
+tries the combinations by increasing size and stops at the first one that covers everything
+(section~\ref{sec:bruteforce}), it never has to try the large combinations.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{exact_m.png}
+  \caption{Series A: mean time of the exact methods according to the number of
+    subsets $m$ ($n = 12$, $p = 0.15$).}
+  \label{fig:exact-m}
+\end{figure}
+
+\paragraph{Series B: the number of elements $n$ varies.}
+This is the hardest series for brute force and dynamic programming
+(figure~\ref{fig:exact-n}). Between $n = 10$ and $n = 40$, the time of brute force is multiplied by
+almost 300, and that of dynamic programming by more than 3,000. At $n = 40$, it reaches 27.8~seconds for brute force and 59.2~seconds
+for dynamic programming. Beyond that, they no longer finish: at $n = 60$,
+brute force still solves 4 instances out of 5 and dynamic programming none, and at
+$n = 100$, neither of them finishes. Here, the optimum grows with $n$ (from 4.6 to 13.2):
+brute force has to try larger and larger combinations, and
+dynamic programming encounters more and more different states. The two
+versions of Branch \& Bound solve all the instances in less than
+7~milliseconds.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{exact_n.png}
+  \caption{Series B: mean time of the exact methods according to the number of elements $n$
+    ($m = 30$, $p = 0.15$). From $n = 60$, brute force and dynamic
+    programming no longer solve all the instances, and their curves stop.}
+  \label{fig:exact-n}
+\end{figure}
+
+\paragraph{Series C: the density $p$ varies.}
+Here, $n$ and $m$ do not change. When the density drops, the optimum grows: 2.8 on
+average for $p = 0.3$, 7.8 for $p = 0.08$. The curves of brute force and of
+dynamic programming cross around $p = 0.15$ (figure~\ref{fig:exact-p}):
+\begin{itemize}
+  \item[--] when the density is high, the optimum is small and brute force is the
+    faster of the two (0.4~ms vs.\ 14~ms at $p = 0.3$);
+  \item[--] when the density is low, the optimum is large and brute force becomes
+    24 times slower than dynamic programming (884~ms vs.\ 37~ms at
+    $p = 0.08$).
+\end{itemize}
+The time of dynamic programming changes little along the series (from 14 to 37~ms),
+because the number of elements stays the same. The time of brute force therefore depends mainly on the size of
+the optimum, and that of dynamic programming mainly on $n$.
+
+\paragraph{The two versions of Branch \& Bound.}
+On these three series, the two versions are so fast that their curves almost
+overlap. Starting from the greedy solution still shrinks the search
+tree: over all the instances of each series, the variant explores 42\%
+fewer nodes on series A (1,426 vs.\ 2,454), 14\% on series B and
+37\% on series C. The best known solution at the start is smaller, so
+branches are cut earlier (section~\ref{sec:bnb}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{exact_p.png}
+  \caption{Series C: mean time of the exact methods according to the density $p$ ($n = 12$,
+    $m = 24$). When the density drops, the optimum grows and brute force slows down.}
+  \label{fig:exact-p}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{Branch \& Bound on larger instances}
+\label{sec:res-serie-d}
+
+On series A, B and C, the two versions of Branch \& Bound never exceed
+7~milliseconds. Series D ($n = m = 100$) puts them under more strain
+(table~\ref{tab:serie-d} and figure~\ref{fig:bnb-d}). Both solve the
+35 instances within the time limit, but the median time of the basic version varies
+from 0.1 to 39~seconds depending on the density, and the hardest instance takes
+107~seconds for the basic version and 108~seconds for the variant, close to the limit.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{crrrrcc}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{B\&B}} & \multicolumn{2}{c}{\textbf{B\&B + greedy}} & & \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    \textbf{Density $p$} & \textbf{Time} & \textbf{Nodes} & \textbf{Time} & \textbf{Nodes}
+      & \textbf{Mean optimum} & \textbf{Gap of greedy} \\
+    \midrule
+    0.03 & 0.37~s & 12,953     & 0.34~s & 12,953  & 34.4 & 6.6\%  \\
+    0.05 & 14.1~s & 474,466    & 13.2~s & 470,520 & 22.8 & 7.1\%  \\
+    0.08 & 39.1~s & 1,127,558 & 19.9~s & 597,533 & 15.6 & 10.0\% \\
+    0.12 & 27.3~s & 686,397    & 25.5~s & 686,279 & 11.0 & 16.3\% \\
+    0.2  & 7.6~s  & 142,895    & 7.2~s  & 142,640 & 8.0  & 10.0\% \\
+    0.3  & 2.9~s  & 46,590     & 2.7~s  & 46,537  & 5.8  & 3.3\%  \\
+    0.5  & 0.11~s & 1,259      & 0.10~s & 1,166   & 3.8  & 6.7\%  \\
+    \bottomrule
+  \end{tabular}
+  \caption{Series D ($n = m = 100$): median time and median number of nodes of the two
+    versions of Branch \& Bound, over the 5 instances of each density, all
+    solved. The last column gives the gap of greedy to the proven optimum.}
+  \label{tab:serie-d}
+\end{table}
+
+The difficulty does not increase steadily when the density drops: it goes through a
+maximum around $p = 0.08$, with more than a million nodes explored, then goes down again.
+At both extremes, the search tree stays small, for two different reasons:
+\begin{itemize}
+  \item[--] at $p = 0.5$, each subset contains half of the elements:
+    the optimum is small (3.8 on average) and the tree is shallow;
+  \item[--] at $p = 0.03$, the subsets are very small: depending on the instance, 35
+    to 50\% of the elements are contained in only one or two of them (compared with
+    none at $p = 0.5$). The branching rule picks
+    the element with the fewest candidates (section~\ref{sec:bnb}): most choices
+    are forced or nearly so, and the tree has few branches.
+\end{itemize}
+Greedy takes less than a millisecond, but it is 3.3 to 16.3\% away
+from the optimum depending on the density.
+
+\paragraph{Starting from greedy helps little.}
+The variant never explores more nodes than the basic version, but the gain is
+small: over the 35 instances, 8\% fewer nodes and 8\% less time in total
+(496~seconds vs.\ 540). The sharp drop of the median at $p = 0.08$ (19.9 vs.
+39.1~seconds) comes from a single instance, where the variant explores 0.47 million nodes
+instead of 1.23 million; on the four other instances of this point, the two
+versions explore the same number of nodes, within 0.01\%. Even when starting from a
+cover already close to the optimum, most of the work is therefore still proving
+that nothing better exists.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{bnb_density100.png}
+  \caption{Series D: median time of the two versions of Branch \& Bound according to the
+    density, for $n = m = 100$. The dip of \emph{bnb-greedy} at $p = 0.08$ comes
+    from a single instance (see the text).}
+  \label{fig:bnb-d}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{Heuristics on random instances}
+\label{sec:res-heur-alea}
+
+On series A, B and C, the optimum of each instance is proven by the exact
+methods: the gap of a heuristic is therefore a true gap to the optimum. Recall that
+these same series were used to tune randomized greedy
+(section~\ref{sec:repetitions}): its results here are those of the chosen tuning, and are
+therefore slightly favorable. Table~\ref{tab:res-heur-alea} and figure~\ref{fig:heur-random}
+summarize the results. For randomized greedy and simulated annealing, each instance has
+10 runs (seeds 0 to 9).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Mean gap to the optimum (\% of runs at the optimum)}} & \\
+    \cmidrule(lr){2-4}
+    \textbf{Heuristic} & \textbf{Series A} & \textbf{Series B} & \textbf{Series C}
+      & \textbf{Median time} \\
+    \midrule
+    Greedy              & 5.3\% (82\%)  & 10.1\% (38\%) & 8.4\% (69\%)  & 0.02~ms \\
+    Randomized greedy   & 1.0\% (97\%)  & 3.7\% (71\%)  & 0.6\% (98\%)  & 0.23~ms \\
+    Local search        & 4.9\% (84\%)  & 9.3\% (42\%)  & 7.6\% (74\%)  & 0.14~ms \\
+    Simulated annealing & 3.7\% (89\%)  & 0.4\% (98\%)  & 0.0\% (100\%) & 12.8~ms \\
+    \bottomrule
+  \end{tabular}
+  \caption{Heuristics on series A, B and C. In parentheses: share of the
+    runs that find the optimum. The median time is computed over all the
+    runs of the three series.}
+  \label{tab:res-heur-alea}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{heur_random.png}
+  \caption{Mean gap to the optimum of the heuristics on series A, B and C. The
+    error bars give the standard deviation, computed over the instances of the series and,
+    for randomized greedy and simulated annealing, over their 10 runs per
+    instance. The bars are cut at 0\%, because a gap cannot be
+    negative.}
+  \label{fig:heur-random}
+\end{figure}
+
+\paragraph{Simulated annealing and randomized greedy are the best.}
+Simulated annealing finds the optimum in 89 to 100\% of the runs depending on the series, and
+on series C, it finds it every time. Randomized greedy, with its
+10 constructions per run, follows closely, and even does better than it on
+series A (1.0 vs.\ 3.7\% gap). It is also more than 50 times faster: a median of 0.23~ms per
+run, compared with 12.8~ms for annealing. Both stay under 0.1~seconds
+per run on these small instances.
+
+\paragraph{Local search improves greedy only a little.}
+It starts from the greedy solution and does better only if there are redundant subsets
+to remove (section~\ref{sec:local-search}). The gain is small: less than one
+point of gap on average on each series.
+
+\paragraph{Randomness is useful only with repetition.}
+A single construction of randomized greedy is on average worse than greedy:
+the tuning (table~\ref{tab:reglage-grasp}) gives a 9.8\% gap with a single
+try, compared with 5.3 to 10.1\% for greedy depending on the series. It is by keeping the
+best of 10 constructions that randomized greedy moves ahead.
+
+The standard deviations are large (the error bars of figure~\ref{fig:heur-random}
+often exceed the mean value). On these small instances, the optimum is between 2
+and 15: a single extra subset gives a gap of 7 to 50\%. Most
+runs are at the optimum, and a few are far from it.
+
+% ---------------------------------------------------------------------------
+\subsection{Exact methods on benchmark instances}
+\label{sec:res-exactes-bench}
+
+Table~\ref{tab:res-exactes-bench} gives, for each of the 26 instances, the
+result of each exact method within the 120-second limit. When a
+version of Branch \& Bound reaches the limit, it returns the best cover
+found: its size is given in parentheses.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llccccc}
+    \toprule
+    \textbf{Instance} & \textbf{Reference} & \textbf{Brute force} & \textbf{DP}
+      & \textbf{B\&B} & \textbf{B\&B + greedy} & \textbf{Greedy} \\
+    \midrule
+    E.1     & 5 (optimal)    & timeout & timeout & 5 in 3.2~s  & 5 in 2.3~s & 5 \\
+    E.2     & 5 (optimal)    & timeout & timeout & 5 in 11.7~s & 5 in 11.3~s & 5 \\
+    E.3     & 5 (optimal)    & timeout & timeout & 5 in 9.4~s  & 5 in 9.3~s & 5 \\
+    E.4     & 5 (optimal)    & timeout & timeout & 5 in 8.4~s  & 5 in 8.2~s & 6 \\
+    E.5     & 5 (optimal)    & timeout & timeout & 5 in 5.5~s  & 5 in 5.4~s & 5 \\
+    \addlinespace
+    STS9    & 5 (optimal)    & 5 in 0.2~ms & 5 in 1.5~ms & 5 in 0.2~ms & 5 in 0.2~ms & 5 \\
+    STS15   & 9 (optimal)    & 9 in 25~ms & 9 in 0.31~s & 9 in 3.1~ms & 9 in 2.4~ms & 9 \\
+    STS27   & 18 (optimal)   & timeout & timeout & 18 in 0.26~s & 18 in 0.27~s & 19 \\
+    STS45   & 30 (optimal)   & timeout & timeout & 30 in 31.7~s & 30 in 32.1~s & 33 \\
+    STS81   & 61 (optimal)   & --- & --- & timeout (61)  & timeout (61) & 65 \\
+    STS135  & 103 (optimal)  & --- & --- & timeout (108) & timeout (108) & 111 \\
+    STS243  & 198 (optimal)  & --- & --- & timeout (210) & timeout (210) & 211 \\
+    \addlinespace
+    STS405  & 335 (bks)      & --- & --- & timeout (354)  & timeout (354) & 357 \\
+    STS729  & 617 (bks)      & --- & --- & timeout (658)  & timeout (658) & 665 \\
+    STS1215 & 1,063 (bks)   & --- & --- & timeout (1,118) & timeout (1,118) & 1,119 \\
+    STS2187 & 1,963 (bks)   & --- & --- & timeout (2,187) & timeout (2,059) & 2,059 \\
+    \addlinespace
+    CLR10   & 25 (bks)       & timeout & timeout & timeout (30) & timeout (30) & 33 \\
+    CLR11   & 23 (bks)       & --- & --- & timeout (29) & timeout (29) & 30 \\
+    CLR12   & 23 (bks)       & --- & --- & timeout (31) & timeout (31) & 32 \\
+    CLR13   & 23 (bks)       & --- & --- & timeout (31) & timeout (31) & 32 \\
+    \addlinespace
+    CYC6    & 60 (bks)       & timeout & timeout & timeout (63)  & timeout (60) & 60 \\
+    CYC7    & 144 (bks)      & --- & --- & timeout (164)  & timeout (148) & 148 \\
+    CYC8    & 342 (bks)      & --- & --- & timeout (384)  & timeout (364) & 364 \\
+    CYC9    & 772 (bks)      & --- & --- & timeout (902)  & timeout (816) & 816 \\
+    CYC10   & 1,798 (bks)   & --- & --- & timeout (2,100) & timeout (1,928) & 1,928 \\
+    CYC11   & 3,968 (bks)   & --- & --- & timeout (4,697) & timeout (4,304) & 4,304 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Exact methods on the 26 benchmark instances (limit of
+    120~seconds). ``---'': method not run on this instance
+    (section~\ref{sec:benchmarks}). The ``Greedy'' column serves as a point of
+    comparison.}
+  \label{tab:res-exactes-bench}
+\end{table}
+
+\paragraph{What gets solved.}
+Brute force and dynamic programming solve only the two smallest
+instances, STS9 and STS15. The two versions of Branch \& Bound prove the optimum on the same 9 instances: the
+5 E instances (in 2 to 12~seconds) and STS9 to STS45. On the other 17, they reach
+the time limit. On STS81, they found a cover of size 61, equal to
+the optimum, but did not have time to prove that no smaller one
+exists.
+
+\paragraph{What Branch \& Bound returns when stopped by the limit.}
+On the large instances, the best cover of the basic version is often
+worse than that of greedy, obtained in a few milliseconds: this is the case
+on CYC6 to CYC11 and on STS2187 (for example 4,697 vs.\ 4,304 on CYC11). Starting
+from the greedy solution fixes this flaw. On the 17 unsolved instances, the
+variant returns exactly the better of the two covers:
+\begin{itemize}
+  \item[--] the greedy one on CYC6 to CYC11 and on STS2187: in 120~seconds, it
+    finds nothing better than its starting solution;
+  \item[--] that of the basic version on CLR and on STS81 to STS1215, where
+    Branch \& Bound improves on greedy (for example 30 vs.\ 33 on CLR10).
+\end{itemize}
+The variant is therefore never worse than the basic version or than greedy,
+but in 120~seconds it never does better than both at once.
+
+\paragraph{Finding the solution or proving it is optimal.}
+Figure~\ref{fig:bnb-proof} splits the time of Branch \& Bound into two parts: the
+time spent before finding its best cover, and the time spent afterwards
+proving that there is no smaller one. On these instances, the proof takes 70 to
+100\% of the total time. On E.2, E.3, E.5 and STS27, the best cover is found
+in less than 20~milliseconds. The variant that starts from greedy therefore changes
+almost nothing when the search goes all the way: 2.3~seconds instead of 3.2 on
+E.1 (table~\ref{tab:res-exactes-bench}), and the same time within 4\% on the
+other solved instances.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{bnb_proof.png}
+  \caption{Branch \& Bound: share of the time spent looking for the best cover
+    (in blue) and proving that it is optimal (in orange). STS9 and STS15, solved
+    in a few milliseconds, are not shown.}
+  \label{fig:bnb-proof}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{Heuristics on benchmark instances}
+\label{sec:res-heur-bench}
+
+The four heuristics are run on the 26 instances. As the brief requires,
+we separate the instances whose optimum is proven (E and STS9 to STS243) from those
+for which only the best published solution is known (STS405 to STS2187, CLR and CYC).
+Figure~\ref{fig:heur-bench} and table~\ref{tab:res-heur-bench} give the mean
+gap per group of instances.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{heur_bench.png}
+  \caption{Mean gap of the heuristics to the reference value, per group
+    of instances. On the left, the gap to the proven optimum; on the right, the gap to the
+    best known solution (BKS). The error bars give the standard deviation over the
+    instances of the group and, for randomized greedy and simulated annealing, over their
+    10 runs per instance.}
+  \label{fig:heur-bench}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccc}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Proven optimum}} & \multicolumn{3}{c}{\textbf{Best known
+      solution}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    \textbf{Heuristic} & \textbf{E} & \textbf{STS $\leq$ 243} & \textbf{STS $\geq$ 405}
+      & \textbf{CLR} & \textbf{CYC} \\
+    \midrule
+    Greedy              & 4.0\%  & 5.2\% & 6.1\% & 35.2\% & 5.1\%  \\
+    Randomized greedy   & 8.0\% & 3.4\% & 5.2\% & 31.3\% & 17.8\% \\
+    \quad best of 10    & 0.0\% & 2.1\% & 4.9\% & 26.7\% & 16.7\% \\
+    Local search        & 4.0\%  & 5.2\% & 6.1\% & 33.1\% & 3.9\%  \\
+    Simulated annealing & 2.0\%  & 1.2\% & 3.9\% & 22.1\% & 3.8\%  \\
+    \quad best of 10    & 0.0\% & 0.5\% & 3.5\% & 15.2\% & 3.8\% \\
+    \midrule
+    \multicolumn{6}{l}{\emph{Median time per run}} \\
+    Greedy              & 0.2~ms & 0.2~ms & 93~ms   & 3~ms   & 38~ms  \\
+    Randomized greedy   & 4~ms   & 2~ms   & 1.5~s   & 33~ms  & 1.0~s  \\
+    Simulated annealing & 0.18~s & 0.17~s & 120~s   & 3.1~s  & 3.0~s  \\
+    \bottomrule
+  \end{tabular}
+  \caption{Mean gap of the heuristics to the reference value, per group
+    of instances. One run of randomized greedy contains 10 constructions.
+    The ``best of 10'' rows keep, for each instance, the smallest
+    cover found over the 10 seeds.}
+  \label{tab:res-heur-bench}
+\end{table}
+
+\paragraph{Simulated annealing remains the best, but costs time.}
+It has the smallest gap on all five groups. By keeping the best of its
+10 runs, it finds the optimum of the 5 E instances. Its cost depends a lot on the
+size of the instance: 0.2~seconds on E, a few seconds on CLR and CYC, and it
+reaches the 120-second limit on STS1215 and STS2187, the two largest
+STS instances. On these two instances, the result counted is its best cover
+at the time it stops.
+
+\paragraph{Local search and greedy are almost equal.}
+Local search does better than greedy only on CLR (33.1 vs.\ 35.2\%) and
+CYC (3.9 vs.\ 5.1\%). It is also much slower on the large instances:
+it reaches the time limit on CYC11 and STS2187.
+
+\paragraph{Randomized greedy depends on the family.}
+It does better than greedy on STS (3.4 vs.\ 5.2\% on the small ones, 5.2 vs.
+6.1\% on the large ones) and on CLR (31.3 vs.\ 35.2\%). By keeping the best of
+its 10 runs, it finds the optimum of the 5 E instances and beats greedy on the
+20 E, STS and CLR instances, except on E.1, E.2, E.3, E.5, STS9 and STS15, where both
+find the optimum. On CYC, however, it is clearly worse: 17.8\% gap, compared with
+5.1\% for greedy, and even the best of its runs does worse than
+greedy on the 6 instances: on these very sparse instances, the greedy choice
+already seems close to right, and randomness pulls the solution away from it. Its time stays moderate: 10 to
+30 times that of greedy depending on the family, for example a median of 1~second on CYC
+compared with 38~ms.
+
+\paragraph{CLR is the hardest family.}
+All the heuristics have their largest gap there: from 22.1\% (simulated annealing) to
+35.2\% (greedy). Branch \& Bound stopped by the limit does
+better than greedy there (29 to 31 vs.\ 30 to 33,
+table~\ref{tab:res-exactes-bench}), but remains far from the best known
+solution. On CYC and on the large STS instances, on the
+contrary, greedy is within 5 or 6\% of the best known solution.

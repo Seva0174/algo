@@ -1,178 +1,207 @@
-\clearpage
-\section{Protocole expérimental}
+\clearpage
+\section{Experimental protocol}
 \label{sec:protocole}
 
-Nous étudions deux choses pour chaque algorithme : son \emph{temps de calcul} et la
-\emph{qualité} de sa solution, c'est-à-dire le nombre de sous-ensembles qu'elle utilise.
-Nous les mesurons sur deux types d'instances :
+We study two things for each algorithm: its \emph{running time} and the
+\emph{quality} of its solution, that is, the number of subsets it uses.
+We measure them on two types of instances:
 \begin{itemize}
-  \item[--] des \emph{instances aléatoires}, que nous fabriquons nous-mêmes : nous
-    choisissons chaque paramètre, ce qui permet de voir l'effet de chacun séparément ;
-  \item[--] des \emph{instances de référence} (\emph{benchmarks}), imposées par le
-    sujet. Elles sont plus grandes, et leurs meilleures valeurs connues sont publiées,
-    ce qui permet de situer nos résultats.
+  \item[--] \emph{random instances}, which we build ourselves: we
+    choose each parameter, which lets us see the effect of each one separately;
+  \item[--] \emph{benchmark instances}, required by the
+    project brief. They are larger, and their best known values are published,
+    so we can see where our results stand.
 \end{itemize}
-Les résultats eux-mêmes sont dans la section~\ref{sec:resultats}.
+The results themselves are in section~\ref{sec:resultats}.
 
 % ---------------------------------------------------------------------------
-\subsection{Conditions d'exécution}
+\subsection{Running conditions}
 \label{sec:conditions}
 
 \paragraph{Machine.}
-Toutes les expériences ont été lancées sur la même machine :
-\acompleter{processeur, mémoire, système d'exploitation, version de Python}.
-Les algorithmes tournent un par un, sur un seul cœur, sans autre calcul lourd en
-parallèle, pour que les temps mesurés ne soient pas perturbés.
+All experiments were run on the same machine, a laptop
+with an AMD Ryzen~5 5600H processor (6 cores), running Ubuntu 24.04 with
+Python~3.12. The computer stayed plugged into the mains during the whole campaign:
+on battery, the processor reduces its speed to save energy.
 
-\paragraph{Mêmes règles pour tous.}
-Comme expliqué en section~\ref{sec:fiabilite}, chaque exécution passe par le même
-\texttt{runner} : même chronomètre, même vérification de la solution, même calcul
-de l'écart. Les écarts de temps entre deux algorithmes viennent donc des algorithmes
-eux-mêmes. Les valeurs absolues dépendent du langage (Python) et de la machine ; ce
-qui compte est le rapport entre deux algorithmes et la façon dont le temps augmente
-avec la taille de l'instance.
+\paragraph{Parallel runs.}
+A run uses only one core. To save time, we start
+5 at the same time, at most one per core; the sixth core stays free for the
+system. We do not start more: two runs that share the same
+core slow each other down, and their times would no longer be comparable. The
+5 runs still share the memory of the machine, which may
+slow them down a little.
 
-\paragraph{Limite de temps.}
-Chaque exécution est limitée à 60~secondes, la même limite pour les sept
-méthodes. Cette valeur est assez grande pour que les méthodes exactes résolvent
-toutes les instances aléatoires et les plus petites instances de référence, et assez
-petite pour que la campagne complète tienne en quelques heures
-\acompleter{durée totale réelle de la campagne}.
+\paragraph{Same rules for everyone.}
+As explained in section~\ref{sec:fiabilite}, each run goes through the same
+\texttt{runner}: same timer, same check of the solution, same computation
+of the gap. Differences in time between two algorithms therefore come from the algorithms
+themselves. Absolute values depend on the language (Python) and on the machine. We
+therefore mostly compare the ratio between two algorithms, and the way the time
+grows with the size of the instance.
 
-Quand la limite est atteinte, l'exécution reçoit le statut \texttt{timeout}. Le
-Branch \& Bound, le glouton aléatoire, la recherche locale et le recuit
-simulé enregistrent au fur et à mesure leur meilleure solution : en cas de
-dépassement, c'est elle qui est vérifiée et comptée, comme solution \emph{non prouvée
-optimale}. La force brute et la programmation dynamique ne trouvent une couverture
-qu'à la fin de leur recherche : un dépassement ne donne alors aucune solution, et
-seul le temps est compté.
+\paragraph{Time limit.}
+Each run is limited to 120~seconds, the same limit for the seven
+methods. We had first planned 60~seconds, but some runs come close to it:
+dynamic programming, for example, takes 59~seconds on average on
+the instances with 40 elements of series~B (section~\ref{sec:aleatoires}). With
+120~seconds, these runs finish with a margin. With 5 parallel runs,
+the campaign lasted about 1~h~20~min in three parts: the main campaign
+(57~minutes), a follow-up campaign for the Branch \& Bound variant (16~minutes) and another
+for randomized greedy after its tuning (8~minutes), for 4,149 runs
+in total.
+
+When the limit is reached, the run receives the status \texttt{timeout}. Branch \& Bound,
+randomized greedy, local search and simulated annealing
+record their best solution as they go: in case of
+timeout, it is the one that is checked and counted, as a solution \emph{not proven
+optimal}. Brute force and dynamic programming only find a cover
+at the end of their search: a timeout then gives no solution,
+and only the time is counted.
 
 % ---------------------------------------------------------------------------
-\subsection{Instances aléatoires}
+\subsection{Random instances}
 \label{sec:aleatoires}
 
-\paragraph{Le générateur.}
-Le générateur (module \texttt{generator}) suit le modèle proposé par le sujet. Il
-prend trois paramètres : le nombre d'éléments $n$, le nombre de sous-ensembles $m$ et
-la \emph{densité} $p$, une probabilité entre 0 et 1. Pour chaque sous-ensemble et
-chaque élément, il tire au hasard si l'élément appartient au sous-ensemble, avec la
-probabilité $p$. Avec $p = 0{,}2$, un sous-ensemble contient donc en moyenne un
-cinquième des éléments.
+\paragraph{The generator.}
+The generator (module \texttt{generator}) follows the model proposed by the project brief. It
+takes three parameters: the number of elements $n$, the number of subsets $m$ and
+the \emph{density} $p$, a probability between 0 and 1. For each subset and
+each element, it draws at random whether the element belongs to the subset, with
+probability $p$. With $p = 0.2$, a subset therefore contains on average one
+fifth of the elements.
 
-La figure~\ref{fig:densite} montre ce tableau pour l'instance de la
-figure~\ref{fig:exemple} : 11 cases cochées sur 30, soit une densité d'environ 0,37.
+Figure~\ref{fig:densite} shows this table for the instance of
+figure~\ref{fig:exemple}: 11 filled cells out of 30, that is a density of about 0.37.
 
 \begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
       case/.style={draw=gray!60, minimum size=0.6cm, inner sep=0pt},
       pleine/.style={case, fill=blue!45}]
-    % en-têtes des colonnes (sous-ensembles)
+    % column headers (subsets)
     \foreach \j in {1,...,5} {
       \node at (\j*0.6, 0.6) {\small $S_{\j}$};
     }
-    % en-têtes des lignes (éléments)
+    % row headers (elements)
     \foreach \e in {1,...,6} {
       \node at (0, -\e*0.6+0.6) {\small \e};
     }
-    % cases vides
+    % empty cells
     \foreach \j in {1,...,5} {
       \foreach \e in {1,...,6} {
         \node[case] at (\j*0.6, -\e*0.6+0.6) {};
       }
     }
-    % cases pleines : S1={1,2,3}, S2={4,5}, S3={3,6}, S4={2,5}, S5={5,6}
+    % filled cells: S1={1,2,3}, S2={4,5}, S3={3,6}, S4={2,5}, S5={5,6}
     \foreach \j/\e in {1/1, 1/2, 1/3, 2/4, 2/5, 3/3, 3/6, 4/2, 4/5, 5/5, 5/6} {
       \node[pleine] at (\j*0.6, -\e*0.6+0.6) {};
     }
     \node[anchor=west, align=left, font=\small] at (3.8, -1.5)
-      {une ligne = un élément\\
-       une colonne = un sous-ensemble\\
-       case pleine = l'élément est dans le sous-ensemble\\[4pt]
-       densité = cases pleines / cases = 11 / 30};
+      {one row = one element\\
+       one column = one subset\\
+       filled cell = the element is in the subset\\[4pt]
+       density = filled cells / cells = 11 / 30};
   \end{tikzpicture}
-  \caption{L'instance de la figure~\ref{fig:exemple} vue comme un tableau. Le
-    générateur remplit chaque case au hasard avec la probabilité $p$.}
+  \caption{The instance of figure~\ref{fig:exemple} seen as a table. The
+    generator fills each cell at random with probability $p$.}
   \label{fig:densite}
 \end{figure}
 
-Après ce tirage, le générateur fait une \emph{réparation} : un élément qui n'est dans
-aucun sous-ensemble est ajouté à un sous-ensemble choisi au hasard, et un sous-ensemble
-vide reçoit un élément au hasard. Une couverture existe donc toujours. Quand $p$ est
-très petit, cette réparation ajoute quelques cases : la densité réelle est alors un peu
-plus grande que $p$, et c'est la densité réelle que nous indiquons.
+After this draw, the generator does a \emph{repair}: an element that is in
+no subset is added to a randomly chosen subset, and an empty subset
+receives a random element. A cover therefore always exists. When $p$ is
+very small, this repair adds a few cells: the actual density is then a little
+larger than $p$, and that is the density we report.
 
-Le générateur utilise sa propre graine : avec les mêmes paramètres et la même graine,
-il produit toujours la même instance. N'importe qui peut donc régénérer exactement nos
-instances (annexe~\ref{app:reproduction}).
+The generator uses its own seed: with the same parameters and the same seed,
+it always produces the same instance. Anyone can therefore regenerate our
+instances exactly (appendix~\ref{app:reproduction}).
 
-\paragraph{Trois séries, un paramètre à la fois.}
-Nous faisons varier un seul paramètre par série, les deux autres restant fixes
-(tableau~\ref{tab:series}). Ainsi, quand le temps change le long d'une série, il n'y a
-qu'une cause possible.
+\paragraph{Four series, one parameter at a time.}
+We vary a single parameter per series, the others staying fixed
+(table~\ref{tab:series}). Thus, when the time changes along a series, there is
+only one possible cause.
 
 \begin{table}[htbp]
   \centering
-  \begin{tabular}{c>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{4.6cm}}
+  \small
+  \begin{tabular}{c>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.8cm}}
     \toprule
-    \textbf{Série} & \textbf{Paramètre qui varie} & \textbf{Paramètres fixes}
-      & \textbf{Question étudiée} \\
+    \textbf{Series} & \textbf{Varying parameter} & \textbf{Fixed parameters}
+      & \textbf{Question studied} & \textbf{Algorithms} \\
     \midrule
-    A & $m$ = 10, 12, \dots, 22 & $n = 15$, $p = 0{,}2$
-      & effet du nombre de sous-ensembles \\
-    B & $n$ = 6, 8, \dots, 18 & $m = 12$, $p = 0{,}25$
-      & effet du nombre d'éléments \\
-    C & $p$ = 0,3 ; 0,25 ; 0,2 ; 0,15 ; 0,12 ; 0,1 ; 0,08 & $n = 12$, $m = 24$
-      & effet de la densité \\
+    A & $m$ = 10, 20, 30, 40, 60, 80, 120, 160, 200 & $n = 12$, $p = 0.15$
+      & effect of the number of subsets & all \\
+    \addlinespace
+    B & $n$ = 10, 14, 18, 22, 26, 30, 40, 60, 80, 100 & $m = 30$, $p = 0.15$
+      & effect of the number of elements & all \\
+    \addlinespace
+    C & $p$ = 0.3, 0.25, 0.2, 0.15, 0.12, 0.1, 0.08 & $n = 12$, $m = 24$
+      & effect of the density & all \\
+    \addlinespace
+    D & $p$ = 0.03, 0.05, 0.08, 0.12, 0.2, 0.3, 0.5 & $n = m = 100$
+      & limits of Branch \& Bound & both Branch \& Bound versions and greedy \\
     \bottomrule
   \end{tabular}
-  \caption{Les trois séries d'instances aléatoires.}
+  \caption{The four series of random instances.}
   \label{tab:series}
 \end{table}
-\acompleter{confirmer que la série C a bien été lancée avec ces valeurs}
 
-\paragraph{Pourquoi ces tailles.}
-Les instances sont petites, pour deux raisons :
+\paragraph{Why these sizes.}
+Series A, B and C use small instances, for two reasons:
 \begin{itemize}
-  \item[--] les trois méthodes exactes doivent toutes terminer en moins de 60~secondes.
-    L'optimum de chaque instance est alors connu avec certitude, et l'écart des
-    heuristiques est un \emph{vrai} écart à l'optimum ;
-  \item[--] elles restent assez grandes pour que le temps des méthodes exactes
-    augmente nettement d'un point à l'autre. Le tableau~\ref{tab:explosion} montre
-    qu'au-delà de quelques dizaines de sous-ensembles, le nombre de combinaisons devient
-    impossible à parcourir.
+  \item[--] the optimum of each instance must be known with certainty.
+    Branch \& Bound finds it and proves it on all instances of the four series.
+    The gap of the heuristics is therefore a \emph{true} gap to the optimum, and not a
+    gap to a best known solution;
+  \item[--] the time of the exact methods must increase clearly from one point to
+    the next. Table~\ref{tab:explosion} shows that beyond a few tens of
+    subsets, the number of combinations becomes impossible to go through.
 \end{itemize}
-La série C est construite pour faire varier la \emph{taille de l'optimum} : quand $p$
-baisse, les sous-ensembles sont plus petits et il en faut davantage pour tout couvrir.
-Elle permet de voir si une méthode est sensible à la taille de l'optimum plutôt qu'à
-$n$ ou à $m$.
+Series B deliberately goes beyond what brute force and dynamic programming
+can solve: from 60 elements on, they no longer all finish
+within the time limit. It thus shows from which size each exact
+method gives up.
 
-\paragraph{Plusieurs instances par point.}
-Une seule instance tirée au hasard peut être, par chance, particulièrement facile ou
-difficile. Pour chaque point d'une série, nous générons donc
-\acompleter{3 ou 5} instances (graines 0 à \acompleter{2 ou 4}) et nous présentons la
-moyenne et l'écart-type des mesures.
+Series C is built to vary the \emph{size of the optimum}: when $p$
+goes down, the subsets are smaller and more of them are needed to cover everything.
+It lets us see whether a method is sensitive to the size of the optimum rather than to
+$n$ or $m$.
+
+On series A, B and C, Branch \& Bound finishes in a few milliseconds: these
+instances are too small to challenge it. Series D uses
+larger instances ($n = m = 100$), on which only the two versions of
+Branch \& Bound and greedy are run. It shows how the density changes the difficulty for
+Branch \& Bound, and measures the gap of greedy to the optimum on larger
+instances.
+
+\paragraph{Several instances per point.}
+A single randomly drawn instance may be, by chance, particularly easy or
+hard. For each point of a series, we therefore generate 5 instances (seeds 0
+to 4), 165 instances in total. For each point, we present the mean over
+the 5 instances and the number of instances solved within the time limit.
 
 % ---------------------------------------------------------------------------
-\subsection{Instances de référence}
+\subsection{Benchmark instances}
 \label{sec:benchmarks}
 
-\paragraph{Origine.}
-Les instances de référence viennent du dépôt USCP indiqué par le
-sujet~\cite{uscp_instances}. Nous n'utilisons que les instances \emph{unicost}, où tous
-les sous-ensembles ont le même coût. Nous évaluons les quatre familles disponibles,
-soit 26 instances (tableau~\ref{tab:benchmarks}) :
+\paragraph{Origin.}
+The benchmark instances come from the USCP repository given by the
+project brief~\cite{uscp_instances}. We use only the \emph{unicost} instances, where all
+subsets have the same cost. We evaluate the four available families,
+that is 26 instances (table~\ref{tab:benchmarks}):
 \begin{itemize}
-  \item[--] \textbf{E} : 5 instances de même taille (50 éléments, 500 sous-ensembles),
-    de densité proche de 20\,\%, comme nos instances aléatoires ;
-  \item[--] \textbf{CLR} : 4 instances de densité constante (environ 12\,\%), dont la
-    taille augmente ;
-  \item[--] \textbf{CYC} : 6 instances qui deviennent à la fois très grandes et très
-    creuses (moins de 1\,\% de densité à partir de CYC7) ;
-  \item[--] \textbf{STS} : 11 instances issues des systèmes triples de Steiner
-    (dossier \texttt{steiner-triple-\allowbreak covering} du dépôt). Dans chacune, tout élément est
-    contenu dans exactement 3 sous-ensembles (vérifié par notre programme). Elles
-    vont de 12 à presque 800\,000 éléments.
+  \item[--] \textbf{E}: 5 instances of the same size (50 elements, 500 subsets),
+    with a density close to 20\%, like our random instances;
+  \item[--] \textbf{CLR}: 4 instances of constant density (about 12\%), whose
+    size increases;
+  \item[--] \textbf{CYC}: 6 instances that become both very large and very
+    sparse (density below 1\% from CYC7 on);
+  \item[--] \textbf{STS}: 11 instances from Steiner triple systems
+    (folder \texttt{steiner-triple-\allowbreak covering} of the repository). In each one, every element is
+    contained in exactly 3 subsets (checked by our program). They
+    range from 12 to almost 800,000 elements.
 \end{itemize}
 
 \begin{table}[htbp]
@@ -180,133 +209,200 @@ soit 26 instances (tableau~\ref{tab:benchmarks}) :
   \small
   \begin{tabular}{lcrrrcc}
     \toprule
-    \textbf{Famille} & \textbf{Instances} & \textbf{$n$} & \textbf{$m$}
-      & \textbf{Densité} & \textbf{Optimum} & \textbf{BKS} \\
+    \textbf{Family} & \textbf{Instances} & \textbf{$n$} & \textbf{$m$}
+      & \textbf{Density} & \textbf{Optimum} & \textbf{BKS} \\
     \midrule
-    E   & E.1 -- E.5      & 50              & 500             & 19,7 -- 20,2\,\% & 5 & 0 \\
-    CLR & CLR10 -- CLR13  & 511 -- 4\,095   & 210 -- 715      & 12,3 -- 12,5\,\% & 0 & 4 \\
-    CYC & CYC6 -- CYC11   & 240 -- 28\,160  & 192 -- 11\,264  & 0,04 -- 2,1\,\%  & 0 & 6 \\
-    STS & STS9 -- STS2187 & 12 -- 796\,797  & 9 -- 2\,187     & 0,14 -- 33\,\%   & 7 & 4 \\
+    E   & E.1 -- E.5      & 50              & 500             & 19.7 -- 20.2\% & 5 & 0 \\
+    CLR & CLR10 -- CLR13  & 511 -- 4,095   & 210 -- 715      & 12.3 -- 12.5\% & 0 & 4 \\
+    CYC & CYC6 -- CYC11   & 240 -- 28,160  & 192 -- 11,264  & 0.04 -- 2.1\%  & 0 & 6 \\
+    STS & STS9 -- STS2187 & 12 -- 796,797  & 9 -- 2,187     & 0.14 -- 33\%   & 7 & 4 \\
     \midrule
     \textbf{Total} & 26 & & & & \textbf{12} & \textbf{14} \\
     \bottomrule
   \end{tabular}
-  \caption{Les 26 instances de référence évaluées. $n$, $m$ et la densité sont
-    calculés par notre programme à partir des fichiers. Les deux dernières colonnes
-    comptent les instances dont l'optimum est prouvé et celles dont on ne connaît que
-    la meilleure solution (BKS). Pour STS, l'optimum est prouvé de STS9 à STS243.}
+  \caption{The 26 benchmark instances evaluated. $n$, $m$ and the density are
+    computed by our program from the files. The last two columns
+    count the instances whose optimum is proven and those for which only
+    the best known solution (BKS) is known. For STS, the optimum is proven from STS9 to STS243.}
   \label{tab:benchmarks}
 \end{table}
 
-\paragraph{Optimum prouvé ou meilleure solution connue.}
-Le sujet demande de bien séparer deux cas. Pour chaque instance, nous gardons une
-valeur de référence avec son statut :
+\paragraph{Proven optimum or best known solution.}
+The project brief asks us to keep two cases clearly apart. For each instance, we keep a
+reference value with its status:
 \begin{itemize}
-  \item[--] \texttt{optimal} : l'optimum est \emph{prouvé}. C'est le cas des E.1 à E.5,
-    dont les optimums sont donnés dans l'article d'origine selon la documentation
-    d'OR-Library, et des STS9 à STS243, selon la documentation du dépôt ;
-  \item[--] \texttt{bks} (\emph{best known solution}) : c'est seulement la plus petite
-    couverture trouvée jusqu'ici. Personne n'a prouvé qu'il n'en existe pas de plus
-    petite. C'est le cas des CLR, des CYC, et des STS405 à STS2187.
+  \item[--] \texttt{optimal}: the optimum is \emph{proven}. This applies to E.1 to E.5,
+    whose optima are given in the original paper according to the documentation
+    of OR-Library, and of STS9 to STS243, according to the documentation of the repository;
+  \item[--] \texttt{bks} (\emph{best known solution}): this is only the smallest
+    cover found so far. Nobody has proven that no smaller one exists.
+    This applies to the CLR and CYC families and to STS405 to STS2187.
 \end{itemize}
-Les valeurs viennent des tables du solveur associé au dépôt~\cite{uscp_instances} ;
-les sources exactes sont données dans le fichier \texttt{setcover/benchmarks.py}.
+The values come from the tables of the solver associated with the repository~\cite{uscp_instances};
+the exact sources are given in the file \texttt{setcover/benchmarks.py}.
 
-Les deux statuts ne se lisent pas de la même façon. Sur une instance
-\texttt{optimal}, un écart de 0\,\% veut dire que l'algorithme a trouvé l'optimum. Sur
-une instance \texttt{bks}, il veut seulement dire qu'il fait aussi bien que les
-meilleurs résultats publiés ; un écart négatif voudrait dire qu'il fait mieux. Dans
-la section~\ref{sec:resultats}, les deux groupes d'instances sont donc toujours
-présentés séparément.
+The two statuses are not read in the same way. On an \texttt{optimal}
+instance, a gap of 0\% means that the algorithm found the optimum. On
+a \texttt{bks} instance, it only means that it does as well as the
+best published results; a negative gap would mean that it does better. In
+section~\ref{sec:resultats}, the two groups of instances are therefore always
+presented separately.
 
-\paragraph{Quels algorithmes sur quelles instances.}
-Les quatre heuristiques et le Branch \& Bound sont lancés sur les 26
-instances. La force brute et la programmation dynamique ne sont lancées que sur les
-instances où elles ont une chance de terminer
-\acompleter{liste exacte, par exemple STS9, STS15 et E} ; sur les autres, elles sont
-comptées comme \texttt{timeout}. Le tableau~\ref{tab:explosion} montre en effet que,
-dès quelques centaines de sous-ensembles, le nombre de combinaisons à essayer dépasse
-de très loin ce que l'on peut parcourir en 60~secondes.
+\paragraph{Which algorithms on which instances.}
+The four heuristics and the two versions of Branch \& Bound are run on all
+26 instances. Brute force and dynamic programming are run only on
+11 instances among the smallest of each family: E.1 to E.5, STS9, STS15, STS27,
+STS45, CLR10 and CYC6. On the other 15, they are counted as \texttt{timeout}
+without being run. Table~\ref{tab:explosion} indeed shows that, from a few
+hundred subsets on, the number of combinations to try goes far beyond
+what can be gone through in 120~seconds.
+
+The Branch \& Bound variant that starts from the greedy solution
+(section~\ref{sec:bnb}) is part of the Branch \& Bound method: it is not
+counted as an eighth method. Its results are nevertheless measured separately, on
+all instances where the base version runs (the four random series and the
+26 benchmark instances). On E.1 to E.5 and STS9 to STS45, where both versions
+finish, an additional run also records the moment when the best
+cover is found, to measure the time then taken to prove that it is
+optimal.
 
 % ---------------------------------------------------------------------------
-\subsection{Répétitions et paramètres des algorithmes}
+\subsection{Repetitions and algorithm parameters}
 \label{sec:repetitions}
 
-\paragraph{Algorithmes déterministes.}
-Le glouton, la recherche locale et les trois méthodes exactes n'utilisent pas le
-hasard : sur une instance donnée, ils rendent toujours la même solution. Nous les
-lançons \acompleter{1 ou 3} fois par instance.
+\paragraph{Deterministic algorithms.}
+Greedy, local search and the three exact methods do not use
+randomness: on a given instance, they always return the same solution. We
+run them only once per instance.
 
-\paragraph{Algorithmes aléatoires.}
-Le glouton aléatoire et le recuit simulé peuvent rendre une solution différente à
-chaque exécution. Nous les lançons 10 fois par instance, avec les graines 0 à
-9, et nous indiquons la moyenne et l'écart-type de la taille trouvée et du temps.
-Ces écarts-types sont les barres d'erreur des graphiques de la
-section~\ref{sec:resultats}. Les graines étant fixées, ces 10 exécutions peuvent être
-reproduites à l'identique.
+\paragraph{Randomized algorithms.}
+Randomized greedy and simulated annealing may return a different solution on
+each run. We run them 10 times per instance, with seeds 0 to
+9 (one run of randomized greedy itself contains 10 constructions), and we report the mean and the standard deviation of the size found and of the time.
+These standard deviations are the error bars of the charts in
+section~\ref{sec:resultats}. Since the seeds are fixed, these 10 runs can be
+reproduced identically.
 
-\paragraph{Paramètres.}
-Le tableau~\ref{tab:parametres} rassemble les paramètres des algorithmes. Nous gardons
-les mêmes valeurs pour toutes les instances : aucune méthode n'est réglée
-instance par instance, ce qui fausserait la comparaison.
+\paragraph{Parameters.}
+Table~\ref{tab:parametres} gathers the parameters of the algorithms. We keep
+the same values for all instances: no method is tuned
+instance by instance, which would distort the comparison.
 
 \begin{table}[htbp]
   \centering
   \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}p{6.5cm}}
     \toprule
-    \textbf{Algorithme} & \textbf{Paramètre et valeur} & \textbf{Rôle} \\
+    \textbf{Algorithm} & \textbf{Parameter and value} & \textbf{Role} \\
     \midrule
-    Glouton aléatoire & $\alpha = 0{,}3$
-      & part de hasard : un sous-ensemble est candidat si son gain atteint au moins
-        70\,\% du meilleur gain (section~\ref{sec:greedy-random}) \\
+    Randomized greedy & $\alpha = 0.2$
+      & amount of randomness: a subset is a candidate if its gain reaches at least
+        80\% of the best gain (section~\ref{sec:greedy-random}) \\
+    & 10 tries per run
+      & number of constructions; the run returns the smallest cover \\
     \addlinespace
-    Recuit simulé & température de départ : moitié de la taille de la solution
-      gloutonne (au moins 1)
-      & au début, accepter souvent une solution plus grande, pour sortir de la
-        solution gloutonne \\
-    & multiplication par 0,995 à chaque itération
-      & refroidissement lent : beaucoup d'itérations avant de devenir exigeant \\
-    & arrêt sous 0,05 & à cette température, une solution plus grande n'est
-      presque plus jamais acceptée \\
-    & mouvements : retrait 55\,\%, ajout 30\,\%, échange 15\,\%
-      & probabilité de chaque type de modification tentée à une itération
+    Simulated annealing & starting temperature: half the size of the greedy
+      solution (at least 1)
+      & at the start, often accept a larger solution, to get out of the
+        greedy solution \\
+    & multiplication by 0.995 at each iteration
+      & slow cooling: many iterations before becoming demanding \\
+    & stop below 0.05 & at this temperature, a larger solution is
+      almost never accepted anymore \\
+    & moves: removal 55\%, addition 30\%, swap 15\%
+      & probability of each type of change attempted at an iteration
         (section~\ref{sec:sa}) \\
     \addlinespace
-    Recherche locale & aucun & part de la solution gloutonne et s'arrête d'elle-même
-      quand aucun voisin n'est meilleur \\
+    Local search & none & starts from the greedy solution and stops by itself
+      when no neighbor is better \\
     \addlinespace
-    Glouton, méthodes exactes & aucun & --- \\
+    Greedy, exact methods & none & nothing to tune \\
     \bottomrule
   \end{tabular}
-  \caption{Paramètres des algorithmes, identiques pour toutes les instances. Les
-    valeurs sont celles du code (dossier \texttt{setcover/algorithms/}).}
+  \caption{Parameters of the algorithms, identical for all instances. The
+    values are those of the code (folder \texttt{setcover/algorithms/}).}
   \label{tab:parametres}
 \end{table}
-\acompleter{indiquer si ces valeurs ont été choisies après des essais, et lesquels}
+
+\paragraph{Tuning of randomized greedy.}
+The amount of randomness $\alpha$ and the number of tries were tuned on
+the random instances of series A, B and C, whose optimum is proven. We did not
+tune them on the benchmark instances, because those are the ones later used to
+compare the methods: tuning on these instances would favor randomized greedy.
+Table~\ref{tab:reglage-grasp} gives the mean gap to the optimum for nine settings,
+with 10 seeds per instance. Only quality matters here; the time of a run is
+roughly proportional to the number of tries.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{cccccc}
+    \toprule
+    $\boldsymbol{\alpha}$ & \textbf{Tries} & \textbf{Series A} & \textbf{Series B}
+      & \textbf{Series C} & \textbf{Mean} \\
+    \midrule
+    0.1 & 1   & 5.1\%  & 10.6\% & 6.8\%  & 7.7\%  \\
+    0.1 & 10  & 0.8\%  & 5.9\%  & 3.2\%  & 3.4\%  \\
+    0.1 & 100 & 0.7\%  & 4.8\%  & 3.1\%  & 2.9\%  \\
+    \addlinespace
+    0.2 & 1   & 9.6\%  & 11.0\% & 8.2\%  & 9.8\%  \\
+    \textbf{0.2} & \textbf{10} & \textbf{1.0\%} & \textbf{3.7\%} & \textbf{0.6\%}
+      & \textbf{1.9\%} \\
+    0.2 & 100 & 0.0\%  & 1.7\%  & 0.0\%  & 0.7\%  \\
+    \addlinespace
+    0.3 & 1   & 12.2\% & 12.6\% & 11.4\% & 12.2\% \\
+    0.3 & 10  & 3.1\%  & 3.6\%  & 1.6\%  & 2.9\%  \\
+    0.3 & 100 & 0.1\%  & 0.8\%  & 0.0\%  & 0.3\%  \\
+    \bottomrule
+  \end{tabular}
+  \caption{Tuning of randomized greedy on series A, B and C: mean gap to
+    the proven optimum according to $\alpha$ and the number of tries per run. In bold, the
+    chosen setting (script \texttt{experiments/final/tune\_greedy\_random.py}).}
+  \label{tab:reglage-grasp}
+\end{table}
+
+With a single try, the less randomness, the better the result: $\alpha = 0.1$
+gives a 7.7\% gap, compared with 12.2\% for $\alpha = 0.3$. With several tries,
+a little more randomness helps: the constructions are more varied, and the best
+of them is more often optimal. At 10 tries, $\alpha = 0.2$ does better than
+$\alpha = 0.1$ (1.9\% vs.\ 3.4\%); at 100 tries, $\alpha = 0.3$ is the
+best. With 100 tries, the gap is the
+lowest, but a run then takes 100 times as long as greedy. We keep
+$\alpha = 0.2$ with 10 tries, the best setting at 10 tries (1.9\% gap on
+average), at about 10 times the cost of greedy.
+
+The parameters of simulated annealing (table~\ref{tab:parametres}) were not
+tuned: they are values fixed a priori when writing the code, and
+kept as they are for the whole campaign. This is a limitation of our study
+(section~\ref{sec:ana-limites}): another setting could improve its results,
+or reduce its time on large instances.
 
 % ---------------------------------------------------------------------------
-\subsection{Mesures}
+\subsection{Measurements}
 \label{sec:mesures}
 
-Chaque exécution produit une ligne dans un fichier CSV. Les mesures utilisées dans la
-suite sont :
+Each run produces a row in a CSV file. The measurements used in the
+rest of the report are:
 \begin{itemize}
-  \item[--] le temps, en secondes, mesuré par le \texttt{runner} autour de
-    l'appel à l'algorithme. La lecture du fichier de l'instance n'est pas comptée ;
-  \item[--] la taille de la couverture rendue, après vérification
-    (section~\ref{sec:fiabilite}) ;
-  \item[--] l'écart à la valeur de référence, en pourcentage. Par exemple, sur
-    l'instance de la figure~\ref{fig:exemple}, dont l'optimum vaut 3, une couverture de
-    taille 4 a un écart de $(4 - 3) / 3$, soit $+33\,\%$. Sur les instances aléatoires,
-    la référence est l'optimum calculé par les méthodes exactes ;
-  \item[--] le statut : \texttt{ok}, \texttt{timeout} (limite de 60~secondes
-    atteinte) ou \texttt{infeasible} (solution qui ne couvre pas tout ; ce cas ne s'est
-    jamais produit \acompleter{vérifier dans les CSV finaux}).
+  \item[--] the time, in seconds, measured by the \texttt{runner} around
+    the call to the algorithm. Reading the instance file is not counted;
+  \item[--] the size of the returned cover, after checking
+    (section~\ref{sec:fiabilite});
+  \item[--] the gap to the reference value, as a percentage. For example, on
+    the instance of figure~\ref{fig:exemple}, whose optimum is 3, a cover of
+    size 4 has a gap of $(4 - 3) / 3$, that is $+33\%$. On random instances,
+    the reference is the optimum computed by the exact methods;
+  \item[--] the status: \texttt{ok}, \texttt{timeout} (limit of 120~seconds
+    reached) or \texttt{infeasible} (solution that does not cover everything). Of the
+    4,149 runs of the campaign, 4,051 are \texttt{ok}, 98 are
+    \texttt{timeout}, and none is \texttt{infeasible} or \texttt{error}.
 \end{itemize}
 
-Les résultats sont résumés avec la commande \texttt{python3 -m setcover analyze}, qui
-calcule moyennes et écarts-types et trace les graphiques avec leurs barres d'erreur.
-Les temps varient de la microseconde à la minute : ils sont donc tracés en échelle
-logarithmique, où chaque graduation correspond à un temps multiplié par 10. Les
-commandes exactes pour relancer toute la campagne sont données en
-annexe~\ref{app:reproduction}.
+The whole campaign is run by the script \texttt{experiments/final/run.sh}, which
+writes one CSV file per group of runs in the folder
+\texttt{experiments/final/raw/}. The script \texttt{analyze.py}, kept in the same
+folder \texttt{experiments/final/}, reads these files, computes means and
+standard deviations, and draws the charts of the following sections. On the charts of the
+heuristics, the error bars give the standard deviation. Times range from a microsecond to two minutes: they are therefore drawn on a
+logarithmic scale, where each tick corresponds to a time multiplied by 10. The
+exact commands to rerun the whole campaign are given in
+appendix~\ref{app:reproduction}.

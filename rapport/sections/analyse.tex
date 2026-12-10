@@ -1,5 +1,184 @@
-\section{Analyse et discussion}
+\clearpage
+\section{Analysis and discussion}
 \label{sec:analyse}
 
-% Points forts / faibles de chaque méthode,
-% types d'instances sur lesquels chaque méthode fonctionne bien, limites.
+This section uses the results of section~\ref{sec:resultats} to answer
+the question of the project: for which types of instances is each method the most
+suitable? We first look at what makes an instance hard for each
+method, then we summarize the strengths and weaknesses of each. We
+finish with the limitations of our study.
+
+% ---------------------------------------------------------------------------
+\subsection{What makes an instance hard}
+\label{sec:ana-difficulte}
+
+The exact methods are not sensitive to the same characteristics of the instances.
+This is what stands out most clearly from the random series, where a single parameter varies
+at a time.
+
+\paragraph{Brute force depends on the size of the optimum.}
+It tries the combinations by increasing size and stops at the first one that covers
+everything. Its time therefore depends mainly on the number of subsets in the optimal solution,
+and much less on the total number of subsets $m$. In series A, $m$ is
+multiplied by 20 but the optimum drops from 6 to 3, and brute force stays under
+0.2~seconds. In series C, $m$ does not change, but the optimum goes from 2.8 to 7.8, and
+brute force becomes more than 2,000 times slower (from 0.4~ms to 884~ms). It is usable
+only if the optimum is small.
+
+\paragraph{Dynamic programming depends on the number of elements.}
+A state is the set of elements already covered: their number grows very fast
+with $n$. In series B, its time is multiplied by more than 3,000 between $n = 10$ and
+$n = 40$, and it no longer finishes any instance from $n = 60$. In
+series C, where $n$ stays equal to 12, its time changes little (from 14 to 37~ms) while
+the optimum grows. It is therefore preferable to brute force when the optimum is large
+and the elements are few: as at the low densities of
+series C, where it is up to 24 times faster.
+
+\paragraph{Branch \& Bound depends on the density, and not always in the same direction.}
+On the small instances, it always finishes in a few milliseconds. On
+series D ($n = m = 100$), the hardest density is intermediate ($p = 0.08$
+to $0.12$): when the density is high, the optimum is small and the tree shallow;
+when it is very low, many elements have only one or two candidates and most
+choices are forced. Note that the gap of greedy is also the
+largest in this zone (16.3\% at $p = 0.12$). The intermediate instances are
+therefore hard both for the exact method and for the simplest heuristic.
+
+\paragraph{Proving costs more than finding.}
+When Branch \& Bound finishes, it often finds its best cover very early,
+and spends 70 to 100\% of its time proving that nothing smaller exists
+(figure~\ref{fig:bnb-proof}). STS81 is the clearest example: the cover of
+size 61, equal to the optimum, is found, but the proof is not finished in
+120~seconds. This explains why starting from a better solution, the greedy one,
+helps so little (8\% less time on series D): the starting solution
+only shortens the search, not the proof. To go further, a stronger
+lower bound would be needed, one that cuts more branches.
+
+\paragraph{The benchmark families.}
+Each family has its own profile:
+\begin{itemize}
+  \item[--] \textbf{E} (50 elements, 500 subsets, density 20\%): the optimum
+    is small (5). Branch \& Bound proves it in 2 to 12~seconds, and the heuristics
+    come close to it: greedy finds it on 4 instances out of 5, and simulated annealing
+    and randomized greedy find it on all 5 by keeping their best run.
+    It is the easiest family;
+  \item[--] \textbf{STS}: the optimum is proven up to STS45, then
+    Branch \& Bound no longer finishes, even when it has already found the optimum (STS81). The
+    heuristics stay within a few percent of the reference (1 to 6\%);
+  \item[--] \textbf{CLR}: it is the hardest family for all the
+    heuristics (22 to 35\% gap to the best known solution). It is also the
+    only benchmark family where Branch \& Bound stopped by the limit does
+    better than greedy on all the instances;
+  \item[--] \textbf{CYC}: these instances are very sparse (at most 2.1\% density)
+    and many subsets are needed to cover them: the best
+    known solution goes from 60 to almost 4,000. Greedy is very good there
+    (5.1\%), while the randomness of randomized greedy moves it away from the good solution
+    (17.8\%) and the basic Branch \& Bound, stopped by the limit, does worse than
+    greedy.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\subsection{Which method for which type of instance}
+\label{sec:ana-choix}
+
+Table~\ref{tab:choix} summarizes, for each method, what our measurements show of
+its strengths and weaknesses, and the instances on which it is the
+most suitable.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}
+                  >{\raggedright\arraybackslash}p{4.0cm}
+                  >{\raggedright\arraybackslash}p{4.0cm}
+                  >{\raggedright\arraybackslash}p{4.0cm}}
+    \toprule
+    \textbf{Method} & \textbf{Strength} & \textbf{Weakness}
+      & \textbf{Use when} \\
+    \midrule
+    Brute force & very simple; the fastest of the exact methods when the optimum is
+      very small (0.4~ms at $p = 0.3$)
+      & explodes when the optimum grows; solves only STS9 and STS15 among the
+        benchmarks
+      & the instance is tiny and the optimum small; to check the other
+        methods \\
+    \addlinespace
+    Dynamic programming & almost insensitive to the size of the optimum
+      & explodes with the number of elements: no instance solved from
+        $n = 60$ on
+      & there are very few elements, even if the optimum is large \\
+    \addlinespace
+    Branch \& Bound & proves the optimum much further than the two other exact
+      methods ($n = m = 100$, E, STS up to STS45)
+      & the proof takes most of the time; stopped by the limit, the basic version
+        can do worse than greedy (CYC)
+      & a proof of optimality is wanted on a medium instance; the variant that
+        starts from greedy is guaranteed to do at least as well as greedy \\
+    \addlinespace
+    Greedy & a few milliseconds; within 4 to 6\% of the reference on E, STS and CYC
+      & 35\% gap on CLR; never goes back on a choice
+      & a solution is needed right away, or the instance is very large and very
+        sparse (CYC) \\
+    \addlinespace
+    Randomized greedy & takes 10 to 30 times as long as greedy, but better than it on E,
+      STS and CLR by keeping the best run
+      & clearly worse than greedy on CYC; its parameters must be tuned
+      & a little more time is available than for greedy, except on very sparse
+        instances \\
+    \addlinespace
+    Local search & never worse than greedy
+      & improves greedy only a little (less than one point of gap on the random series,
+        1 to 2 points on CLR and CYC); slow on large instances
+      & as a fast complement to greedy on small and medium instances \\
+    \addlinespace
+    Simulated annealing & the best quality on all the families (1 to 4\% except CLR)
+      & the slowest of the heuristics; reaches the limit on the two largest
+        STS instances
+      & quality matters more than time, on small or medium instances \\
+    \bottomrule
+  \end{tabular}
+  \caption{Strengths, weaknesses and best use of each method,
+    according to our measurements.}
+  \label{tab:choix}
+\end{table}
+
+In practice, the choice depends mainly on the size of the instance and the time available.
+On a small instance, Branch \& Bound gives the optimum with a proof, and there is
+no reason to use a heuristic. On a medium instance, such as E,
+Branch \& Bound still proves the optimum in a few seconds, but simulated annealing or
+randomized greedy often find it much faster, without a proof. On a large
+instance, no exact method finishes: greedy gives a solution in a few
+milliseconds, and simulated annealing improves it by 1 to 13 points of gap depending on the
+family, if one can wait from a few seconds to two minutes.
+
+% ---------------------------------------------------------------------------
+\subsection{Limitations of the study}
+\label{sec:ana-limites}
+
+Several choices in our protocol limit the scope of these conclusions:
+\begin{itemize}
+  \item[--] Times depend on the language and the machine. The code is in
+    Python, written to be readable rather than fast, and 5 runs
+    shared the machine at a time. The absolute times would be much lower in a
+    compiled language; only the comparisons between methods and the trends are meaningful.
+  \item[--] A single time limit. With more than 120~seconds,
+    Branch \& Bound might prove the optimum of STS81, and simulated annealing
+    would finish on the large STS instances. We did not test this.
+  \item[--] Parameters that are barely tuned. Randomized greedy was tuned on
+    the random series, which favors it a little on these series; on the
+    benchmarks, another tuning might have done better. The parameters of simulated annealing
+    were not tuned.
+  \item[--] Few instances per group. Each point of the random series has
+    only 5 instances, and each benchmark group 4 to 7 instances. The
+    means remain sensitive to a particular instance, as seen for the
+    median of the Branch \& Bound variant at $p = 0.08$.
+  \item[--] The best known solutions are not optima. On
+    CLR, CYC and the large STS instances, a gap of 0\% would only mean
+    ``as good as the best published result''. Since the optimum may be smaller
+    than the best known solution, the real gap to the optimum may be larger
+    than the one we give.
+  \item[--] The slow exact methods were not run everywhere. Brute
+    force and dynamic programming ran only on 11 of the
+    26 benchmarks; on the others, we count them as timeouts
+    without running them.
+\end{itemize}

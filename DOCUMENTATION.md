@@ -91,7 +91,10 @@ inst = Instance(6, [{0, 1, 2}, {2, 3}, {3, 4, 5}, {0, 5}], name="small")
 ALGO/
 ├── README.md                 short presentation of the project
 ├── DOCUMENTATION.md          ← this file
+├── Makefile                  shortcuts: make test, make solve, make analyse, make archive...
 ├── USPC-instances/           benchmark files (OR-Library + Steiner)
+├── generated/final/          the 165 random instances of the final campaign
+├── experiments/final/        final campaign: run.sh, analyze.py, charts.py, raw/ (CSV)
 ├── setcover/                 the framework (Python package)
 │   ├── __init__.py           public API (what you import)
 │   ├── __main__.py           command line: python3 -m setcover ...
@@ -101,12 +104,19 @@ ALGO/
 │   ├── solution.py           verify(): independent solution checker
 │   ├── benchmarks.py         benchmark catalogue + optimal / best known values
 │   ├── runner.py             timed + verified execution, CSV export
+│   ├── analysis.py           CSV summary and SVG charts (python3 -m setcover analyze)
 │   └── algorithms/
 │       ├── __init__.py       imports every algorithm module (registration)
 │       ├── base.py           Algorithm class, RunContext, registry
 │       ├── example.py        AlgoExemple: minimal template, no logic
-│       └── bruteforce.py     exhaustive search
-├── tests/test_base.py        unit tests
+│       ├── bruteforce.py     exhaustive search                  (-a bruteforce)
+│       ├── branch_and_bound.py  Branch & Bound + greedy start   (-a bnb, -a bnb-greedy)
+│       ├── dynamicprogramming.py  top-down DP with memoization  (-a dynamicprogramming)
+│       ├── greedy.py         classic greedy                     (-a greedy)
+│       ├── greedy_random.py  randomized greedy (GRASP-like)     (-a greedy-random)
+│       ├── local_search.py   local search from greedy           (-a local-search)
+│       └── simulated_annealing.py  simulated annealing          (-a sa)
+├── tests/                    unit tests (test_base, test_exact, test_branch_and_bound)
 ├── doc/                      subject, group description, algorithm write-ups
 └── results/                  CSV files written by `bench` (git-ignored)
 ```
@@ -492,12 +502,15 @@ afficher(res)
 ### 6.1 Benchmarks
 
 ```bash
-# every algorithm on every family, 60 s per run
-python3 -m setcover bench -a bruteforce -a greedy E CLR CYC STS -t 60 -o results/benchmarks.csv
+# deterministic methods on every family, 120 s per run
+python3 -m setcover bench -a greedy -a local-search -a bnb E CLR CYC STS -t 120 -o results/benchmarks.csv
 
-# stochastic methods: 10 repetitions (seeds 0..9) for mean / std / error bars
-python3 -m setcover bench -a rgreedy E CLR CYC STS -r 10 -t 60 -o results/stochastic.csv
+# randomized methods: 10 repetitions (seeds 0..9) for mean / std / error bars
+python3 -m setcover bench -a greedy-random -a sa E CLR CYC STS -r 10 -t 120 -o results/stochastic.csv
 ```
+
+The exact commands of the final campaign used in the report are in
+`experiments/final/run.sh` (`make campagne` reruns it, about 1 h 20 on 5 cores).
 
 ### 6.2 Random instances
 
@@ -523,12 +536,9 @@ several seeds per point.
 The CSV files are written in `results/` (git-ignored). Copy the ones used in the report
 to a tracked folder so that the results can be reproduced (checklist item 8).
 
-```python
-import pandas as pd
-df = pd.read_csv("results/benchmarks.csv")
-ok = df[df.status == "ok"]
-print(ok.groupby(["instance", "algorithm"])[["cost", "time_s", "gap_pct"]].agg(["mean", "std"]))
-print(ok.groupby(["n", "algorithm"])["time_s"].mean())     # time as a function of n
+```bash
+python3 -m setcover analyze results/benchmarks.csv   # means, std, SVG charts -> results/analysis
+python3 experiments/final/analyze.py                 # tables and PNG charts of the report (needs Pillow)
 ```
 
 Distinguish `known_status == "optimal"` (gap to the optimum) from `"bks"` (gap to the best

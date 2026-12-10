@@ -8,3 +8,5 @@ skills-lock.json
 .claude/
 animations/
 CLAUDE.md
+build/
+*.tar.gz
