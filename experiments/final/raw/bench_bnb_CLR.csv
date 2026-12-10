@@ -1,5 +1,5 @@
 instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
-CLR10,511,210,0.123288,bnb,True,0,timeout,30,True,60.00007170900062,25,bks,20.0,noeuds=874256;t_meilleure=11.4709,
-CLR11,1023,330,0.124145,bnb,True,0,timeout,29,True,60.000143790995935,23,bks,26.08695652173913,noeuds=318985;t_meilleure=0.0176,
-CLR12,2047,495,0.124573,bnb,True,0,timeout,31,True,60.00033012500353,23,bks,34.78260869565217,noeuds=118346;t_meilleure=0.2435,
-CLR13,4095,715,0.124786,bnb,True,0,timeout,31,True,60.00139779099845,23,bks,34.78260869565217,noeuds=43104;t_meilleure=5.0802,
+CLR10,511,210,0.123288,bnb,True,0,timeout,30,True,120.00014449800028,25,bks,20.0,noeuds=1036463;t_meilleure=19.9241,
+CLR11,1023,330,0.124145,bnb,True,0,timeout,29,True,120.0002547539998,23,bks,26.08695652173913,noeuds=350987;t_meilleure=0.0281,
+CLR12,2047,495,0.124573,bnb,True,0,timeout,31,True,120.0004954420001,23,bks,34.78260869565217,noeuds=123807;t_meilleure=0.4441,
+CLR13,4095,715,0.124786,bnb,True,0,timeout,31,True,120.001415189,23,bks,34.78260869565217,noeuds=43059;t_meilleure=9.1771,

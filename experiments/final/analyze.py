@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import charts  # noqa: E402
 
 RAW = "experiments/final/raw"
+LIMIT = 120             # time limit of every run, in seconds (same value as in run.sh)
 OUT = "experiments/final/charts"
 os.makedirs(OUT, exist_ok=True)
 md = []
@@ -55,13 +56,14 @@ def sd(xs):
     return st.stdev(xs) if len(xs) > 1 else 0.0
 
 
-EXACT = ["bruteforce", "dynamicprogramming", "bnb"]
+EXACT = ["bruteforce", "dynamicprogramming", "bnb", "bnb-greedy"]
 HEUR = ["greedy", "greedy-random", "sa", "local-search"]
 
 # ------------------------------------------------- part 3: exact methods, random instances
 series = {
     "m": (load(f"{RAW}/series_m_bruteforce.csv", f"{RAW}/series_m_dynamicprogramming.csv",
-               f"{RAW}/series_m_bnb.csv"), "m (number of subsets) · n = 12, density 0.15"),
+               f"{RAW}/series_m_bnb.csv", f"{RAW}/series_m_bnb-greedy.csv"),
+          "m (number of subsets) · n = 12, density 0.15"),
     "n": (load(f"{RAW}/series_n_*.csv"), "n (number of elements) · m = 30, density 0.15"),
     "p": (load(f"{RAW}/series_d_*.csv"), "density · n = 12, m = 24"),
 }
@@ -90,32 +92,40 @@ for key, (rows, label) in series.items():
         opts = [optimum[r["instance"]] for r in by[("bnb", x)] if r["instance"] in optimum]
         line.append(f"{st.mean(opts):.1f}" if opts else "—")
         out.append(line)
-    md.append(f"## Part 3 · exact methods, series {key}: mean time, runs solved in 60 s\n")
+    md.append(f"## Part 3 · exact methods, series {key}: mean time, runs solved in {LIMIT} s\n")
     table([key] + EXACT + ["mean optimum"], out)
-    charts.line_chart_log(f"{OUT}/exact_{key}.png", pts, label, "time", (1e-4, 100), limit=60,
+    charts.line_chart_log(f"{OUT}/exact_{key}.png", pts, label, "time", (1e-4, 1000), limit=LIMIT,
                           w=1000, h=760)
 
-# bnb on n = m = 100 when the density varies (timeouts count as 60 s in the median)
+# bnb and bnb-greedy on n = m = 100 when the density varies
+# (timeouts count as LIMIT s in the median)
 rows = load(f"{RAW}/density100_*.csv")
 by = defaultdict(list)
 for r in rows:
     by[(r["algorithm"], param(r["instance"], "p"))].append(r)
 ps = sorted({p for _, p in by})
-out, pts = [], {"bnb": []}
+BNBS = ["bnb", "bnb-greedy"]
+out, pts = [], {"bnb": [], "bnb-greedy": []}
 for p in ps:
-    rs = by[("bnb", p)]
-    ok = {r["instance"]: r["cost"] for r in rs if r["status"] == "ok"}
+    line = [f"{p:g}"]
+    for a in BNBS:
+        rs = by[(a, p)]
+        ok = [r for r in rs if r["status"] == "ok"]
+        med = st.median(r["time_s"] for r in rs)
+        pts[a].append((p, med))
+        line += [f"{len(ok)}/{len(rs)}", f"{med:.3f} s",
+                 f"{st.median(r['stats_d'].get('noeuds', 0) for r in rs):.0f}"]
+    opt = {r["instance"]: r["cost"] for r in by[("bnb", p)] if r["status"] == "ok"}
     gr = {r["instance"]: r["cost"] for r in by[("greedy", p)]}
-    g = [(gr[i] - ok[i]) / ok[i] * 100 for i in ok if i in gr]
-    med = st.median(r["time_s"] for r in rs)
-    pts["bnb"].append((p, med))
-    out.append([f"{p:g}", f"{len(ok)}/{len(rs)}", f"{med:.3f} s",
-                f"{st.median(r['stats_d'].get('noeuds', 0) for r in rs):.0f}",
-                f"{st.mean(ok.values()):.1f}" if ok else "—", f"{st.mean(g):.1f} %" if g else "—"])
-md.append("## Part 3 · bnb at n = m = 100 when the density varies (60 s)\n")
-table(["density", "bnb solved", "bnb median time", "bnb median nodes", "mean optimum", "greedy gap"], out)
+    g = [(gr[i] - opt[i]) / opt[i] * 100 for i in opt if i in gr]
+    line += [f"{st.mean(opt.values()):.1f}" if opt else "—", f"{st.mean(g):.1f} %" if g else "—"]
+    out.append(line)
+md.append(f"## Part 3 · bnb and bnb-greedy at n = m = 100 when the density varies ({LIMIT} s)\n")
+table(["density", "bnb solved", "bnb median time", "bnb median nodes",
+       "bnb-greedy solved", "bnb-greedy median time", "bnb-greedy median nodes",
+       "mean optimum", "greedy gap"], out)
 charts.line_chart_log(f"{OUT}/bnb_density100.png", pts, "density · n = m = 100", "time",
-                      (0.05, 100), limit=60, w=1000, h=760, xticks=[0.03, 0.08, 0.12, 0.2, 0.3, 0.5])
+                      (0.05, 1000), limit=LIMIT, w=1000, h=760, xticks=[0.03, 0.08, 0.12, 0.2, 0.3, 0.5])
 
 # ------------------------------------------------- part 4: heuristics, random instances
 groups, errs, times, md_rows = [], [], defaultdict(list), []
@@ -170,7 +180,7 @@ table(["family", "instances", "n", "m", "density", "reference"], out)
 rows = load(f"{RAW}/bench_*.csv")
 res = {(r["instance"], r["algorithm"]): r for r in rows}
 greedy = {r["instance"]: r["cost"] for r in rows2 if r["algorithm"] == "greedy"}
-md.append("## Part 6 · exact methods on the 26 benchmarks (60 s)\n")
+md.append(f"## Part 6 · exact methods on the 26 benchmarks ({LIMIT} s)\n")
 md.append("— = not run (too large: counted as a timeout). bnb gives its best cover on timeout.\n")
 out = []
 for i in ORDER:
@@ -210,7 +220,7 @@ for name, sel in GROUPS:
                     f"{max(r['time_s'] for r in rs):.1f} s", to])
     groups.append((name, vals))
     errs.append(e)
-md.append("## Part 7 · heuristics on the 26 benchmarks (60 s, 10 seeds for greedy-random and sa)\n")
+md.append(f"## Part 7 · heuristics on the 26 benchmarks ({LIMIT} s, 10 seeds for greedy-random and sa)\n")
 md.append("E and STS ≤ 243: gap to the proven optimum. STS ≥ 405, CLR, CYC: gap to the best known "
           "solution (bks).\n")
 table(["group", "algorithm", "instances", "mean gap", "std", "runs at reference", "median time",
@@ -226,7 +236,7 @@ charts.grouped_bars(f"{OUT}/heur_bench.png", groups, HEUR, None, " %", ymax, err
 
 # ------------------------------------------------- part 6b: inside bnb (time to find vs to prove)
 rows = load(f"{RAW}/proof_bnb.csv")
-md.append("## Part 6 · bnb: time to find the best cover vs time to prove it (60 s)\n")
+md.append(f"## Part 6 · bnb: time to find the best cover vs time to prove it ({LIMIT} s)\n")
 out = []
 for r in rows:
     t, tb = r["time_s"], r["stats_d"].get("t_meilleure")

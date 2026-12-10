@@ -1,3 +1,3 @@
 instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
-STS27,117,27,0.111111,bruteforce,True,0,timeout,,False,60.0000149579937,18,optimal,,combinaisons_testees=29666704;k_atteint=11,
-STS27,117,27,0.111111,dynamicprogramming,True,0,timeout,,False,60.00006633299927,18,optimal,,,
+STS27,117,27,0.111111,bruteforce,True,0,timeout,,False,120.00001111599977,18,optimal,,combinaisons_testees=47050564;k_atteint=12,
+STS27,117,27,0.111111,dynamicprogramming,True,0,timeout,,False,120.00002369499998,18,optimal,,,

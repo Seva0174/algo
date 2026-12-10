@@ -1,0 +1,6 @@
+instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
+rand_n100_m100_p0.3_s0,100,100,0.2949,bnb-greedy,True,0,ok,6,True,2.9557730140004423,,,,iterations=6;noeuds=50902;t_meilleure=0.0001,
+rand_n100_m100_p0.3_s1,100,100,0.3015,bnb-greedy,True,0,ok,5,True,0.16024287800064485,,,,iterations=5;noeuds=2251;t_meilleure=0.0001,
+rand_n100_m100_p0.3_s2,100,100,0.3022,bnb-greedy,True,0,ok,6,True,3.0932065050001256,,,,iterations=6;noeuds=52710;t_meilleure=0.0001,
+rand_n100_m100_p0.3_s3,100,100,0.2963,bnb-greedy,True,0,ok,6,True,2.7415530210000725,,,,iterations=6;noeuds=46537;t_meilleure=0.0001,
+rand_n100_m100_p0.3_s4,100,100,0.2997,bnb-greedy,True,0,ok,6,True,2.5928910029997496,,,,iterations=7;noeuds=43930;t_meilleure=0.001,

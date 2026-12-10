@@ -34,8 +34,10 @@ class GreedyRandom(Algorithm):
     name = "greedy-random"
     exact = False
 
-    alpha = 0.3         # 0 = glouton pur, 1 = choix totalement aléatoire
-    nb_essais = 1       # nombre de constructions ; on garde la meilleure
+    # Valeurs choisies par le réglage sur les instances aléatoires (séries A, B, C) :
+    # voir experiments/final/tune_greedy_random.py et tuning_greedy_random.md.
+    alpha = 0.2         # 0 = glouton pur, 1 = choix totalement aléatoire
+    nb_essais = 10      # nombre de constructions ; on garde la meilleure
 
     def solve(self, instance, ctx):
         if not 0 <= self.alpha <= 1:

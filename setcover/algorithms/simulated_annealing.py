@@ -89,9 +89,14 @@ class SimulatedAnnealing(Algorithm):
 
             temperature *= cooling
 
+        # On renvoie la MEILLEURE solution rencontrée (déposée avec ctx.improve),
+        # et non la solution courante : à la fin du refroidissement, la solution
+        # courante peut être moins bonne qu'une solution vue plus tôt.
+        best = ctx.best
         ctx.stats.update({"iterations": iterations, "accepted": accepted,
-                          "initial_cost": len(selected), "final_cost": len(current)})
-        return sorted(current)
+                          "initial_cost": len(selected), "final_cost": len(current),
+                          "best_cost": len(best)})
+        return sorted(best)
 
     @staticmethod
     def _repair(instance, selected, ctx):

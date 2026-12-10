@@ -1,15 +1,40 @@
-"""Small PNG chart helpers (Pillow only), used by analyze_m4.py.
+"""Small PNG chart helpers (Pillow only), used by analyze.py.
 
 Charts are drawn at 2x and saved as PNG so that they can be shown on slides.
 """
 
 import math
+import os
 
 from PIL import Image, ImageDraw, ImageFont
 
 S = 2                                   # supersampling factor
-FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
-FONT_B = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+# Polices essayées dans l'ordre : la première qui existe sur la machine est utilisée.
+# Liberation Sans a les mêmes dimensions qu'Arial : la mise en page ne change pas sous Linux.
+FONTS = [
+    "/System/Library/Fonts/Supplemental/Arial.ttf",                   # macOS
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",  # Linux
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",                 # Linux
+    "C:/Windows/Fonts/arial.ttf",                                      # Windows
+]
+FONTS_B = [
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+]
+
+
+def first_existing(paths):
+    """Renvoie le premier fichier de police qui existe, sinon une erreur claire."""
+    for path in paths:
+        if os.path.exists(path):
+            return path
+    raise FileNotFoundError("aucune police trouvée parmi : " + ", ".join(paths))
+
+
+FONT = first_existing(FONTS)
+FONT_B = first_existing(FONTS_B)
 
 BG = "#FBFBF8"
 INK = "#1B2230"
