@@ -1,0 +1,9 @@
+instance,n,m,density,algorithm,exact,seed,status,cost,feasible,time_s,known,known_status,gap_pct,stats,error
+CLR10,511,210,0.123288,greedy,False,0,ok,33,True,0.0006951250034035183,25,bks,32.0,iterations=33,
+CLR10,511,210,0.123288,local-search,False,0,ok,32,True,0.009303499995439779,25,bks,28.0,improvements=1;initial_cost=33;neighbors_checked=65,
+CLR11,1023,330,0.124145,greedy,False,0,ok,30,True,0.0014200840014382266,23,bks,30.434782608695652,iterations=30,
+CLR11,1023,330,0.124145,local-search,False,0,ok,30,True,0.02221125000505708,23,bks,30.434782608695652,improvements=0;initial_cost=30;neighbors_checked=30,
+CLR12,2047,495,0.124573,greedy,False,0,ok,32,True,0.003859999997075647,23,bks,39.130434782608695,iterations=32,
+CLR12,2047,495,0.124573,local-search,False,0,ok,31,True,0.07403391700063366,23,bks,34.78260869565217,improvements=1;initial_cost=32;neighbors_checked=63,
+CLR13,4095,715,0.124786,greedy,False,0,ok,32,True,0.011145292002765927,23,bks,39.130434782608695,iterations=32,
+CLR13,4095,715,0.124786,local-search,False,0,ok,32,True,0.15010883400100283,23,bks,39.130434782608695,improvements=0;initial_cost=32;neighbors_checked=32,

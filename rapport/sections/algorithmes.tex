@@ -70,7 +70,8 @@ which is optimal. This is not always the case: Cormen \emph{et al.} give an
 instance where the optimum is 3 and the greedy algorithm takes 4~\cite[figure~35.3]{cormen2009}.
 The size found is still guaranteed: it does not exceed the optimum multiplied
 by a factor that grows very slowly (like the logarithm of the size of the largest
-subset)~\cite[theorem~35.4]{cormen2009}.
+subset). This bound was proved by Chv\'atal~\cite{chvatal1979}; Cormen
+\emph{et al.} give a proof of it~\cite[theorem~35.4]{cormen2009}.
 
 For speed, the gains are not recomputed at each step. When an element
 becomes covered, the gain of each subset that contains it drops by 1. The greedy algorithm is the
