@@ -58,10 +58,6 @@ campagne:
 report:
 	cd $(RAPPORT) && latexmk -pdf -interaction=nonstopmode rapport.tex
 
-# L'archive contient le code, les instances, la campagne et ses CSV, la documentation
-# et le rapport en PDF. Elle ne contient pas : les anciennes campagnes (raw_old_*), les
-# caches Python, results/ (essais personnels), l'environnement Manim et les fichiers
-# de travail du groupe (CLAUDE.md, PLAN.md, TACHE.md...).
 archive: report
 	rm -rf build/$(ARCHIVE) $(ARCHIVE).tar.gz
 	mkdir -p build/$(ARCHIVE)
